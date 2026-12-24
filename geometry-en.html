@@ -1353,6 +1353,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
+var VERSION='v.241226.8'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1415,6 +1416,7 @@ function renderHome(){
     }
   });
   h+=glossAll();
+  h+='<p class="note" style="text-align:center">'+VERSION+'</p>';
   app.innerHTML=h;bindHeader();
   document.getElementById('nx').onclick=function(){
     if(ns.act==='diag')startRun('diag','c'+ns.ch);else if(ns.act==='final')startRun('final','c'+ns.ch);else{st.mod=ns.mod;st.view='lesson';render();window.scrollTo(0,0)}};

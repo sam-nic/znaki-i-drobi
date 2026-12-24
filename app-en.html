@@ -838,6 +838,7 @@ var LS='znaki_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
+var VERSION='v.241226.8'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -995,6 +996,7 @@ function renderHome(){
   Object.keys(SVOD).forEach(function(k){var best=p.svod[k];
     h+='<section class="sheet"><div class="row between"><div><h3>'+SVOD[k].title+'</h3><p class="note">'+FRAC_N+' questions on '+SVOD[k].about+': you either type the answer or tick the true statements. After a mistake you practise: 2 new questions on the same kind of example, and sets of 4 if you make another mistake.'+(best?' Best result: '+best.score+' of '+best.max+'.':'')+'</p></div><button class="btn main" data-svod="'+k+'">Start</button></div></section>'});
   h+=glossAll();
+  h+='<p class="note" style="text-align:center">'+VERSION+'</p>';
   app.innerHTML=h;bindHeader();
   app.querySelectorAll('[data-svod]').forEach(function(b){b.onclick=function(){startRun(b.dataset.svod)}});
   document.getElementById('nx').onclick=function(){
