@@ -6,6 +6,19 @@
 .words{display:flex;flex-wrap:wrap;gap:8px}.words .term{border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
 #termdlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
 #termdlg::backdrop{background:rgba(0,0,0,.4)}#termdlg .in{padding:20px;display:flex;flex-direction:column;gap:12px}#termdlg p,#termdlg h3{margin:0}
+.buddy{display:flex;align-items:center;gap:12px}.buddy p{margin:0;background:var(--pen-bg);border-radius:14px;padding:10px 14px;font-weight:700}
+.buddy .face{width:64px;height:64px;flex:none}.face{display:inline-block}.face svg{width:100%;height:100%;display:block}
+.skin{display:inline-flex;align-items:center;gap:8px}.skin .face{width:32px;height:32px}.skin[aria-pressed="true"]{border-width:3px;border-color:var(--pen)}
+html[data-skin="fox"]{--pen:#b9500f;--pen-bg:#fdeede;--ground:#fff5ea;--grid:#f6dfc4}
+html[data-skin="robot"]{--pen:#1668b8;--pen-bg:#e3f0fd;--ground:#eef4fb;--grid:#d3e3f6}
+html[data-skin="cat"]{--pen:#6a45c2;--pen-bg:#efe9fd;--ground:#f3f0fd;--grid:#e0d8f6}
+html[data-skin="dragon"]{--pen:#147a52;--pen-bg:#e1f5eb;--ground:#edf9f2;--grid:#d0eedd}
+@media (prefers-color-scheme: dark){
+html[data-skin="fox"]{--pen:#ffa45c;--pen-bg:#3d2b1f;--ground:#221912;--grid:#35271b}
+html[data-skin="robot"]{--pen:#6fc0ff;--pen-bg:#1c3450;--ground:#0f1a2b;--grid:#1a2b45}
+html[data-skin="cat"]{--pen:#b99cff;--pen-bg:#302650;--ground:#17112c;--grid:#2a2148}
+html[data-skin="dragon"]{--pen:#63d9a4;--pen-bg:#1c3a2e;--ground:#0f1f19;--grid:#1a3429}
+}
 </style>
 <title>Signs and Fractions</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
@@ -838,7 +851,7 @@ var LS='znaki_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.11'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.12'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1517,6 +1530,46 @@ if(typeof MutationObserver!=='undefined'){
   document.addEventListener('keydown',function(e){var t=e.target.closest&&e.target.closest('.term');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();openTerm(t.dataset.term)}},true);
   new MutationObserver(function(){linkTerms(app)}).observe(app,{childList:true,subtree:true});
   linkTerms(app);
+}
+/* ---------- Themes with our own characters ---------- */
+function face(body){return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+body+'</svg>'}
+var EYES='<circle cx="38" cy="52" r="6" fill="#1c2340"/><circle cx="62" cy="52" r="6" fill="#1c2340"/><circle cx="40" cy="50" r="2" fill="#fff"/><circle cx="64" cy="50" r="2" fill="#fff"/>';
+var SKINS={
+ classic:{name:'Notebook',svg:''},
+ fox:{name:'Pip the fox',hi:'Ready to explore? Words first, then examples.',good:['Sharp as a fox!','You tracked it down!','Great nose for numbers!'],bad:['Sniff around the solution, then try again.','Foxes never give up.'],
+  svg:face('<path d="M14 12 L38 30 L20 46Z M86 12 L62 30 L80 46Z" fill="#e8742c"/><ellipse cx="50" cy="56" rx="34" ry="30" fill="#f08a3c"/><path d="M18 62 Q34 90 50 90 Q66 90 82 62 Q66 70 50 60 Q34 70 18 62Z" fill="#fff4e6"/>'+EYES+'<ellipse cx="50" cy="70" rx="7" ry="5" fill="#1c2340"/>')},
+ robot:{name:'Bolt the robot',hi:'Systems on. Which topic shall we compute?',good:['Correct! Circuits happy.','Calculation confirmed!','Power level up!'],bad:['Bug found. Let us debug it together.','Recalculating… try the next one.'],
+  svg:face('<path d="M50 8 V24" stroke="#5b6b8c" stroke-width="4"/><circle cx="50" cy="9" r="7" fill="#ffc13d"/><rect x="18" y="24" width="64" height="60" rx="14" fill="#9fb4d8"/><rect x="26" y="38" width="48" height="28" rx="12" fill="#eaf2ff"/><rect x="8" y="46" width="10" height="18" rx="4" fill="#5b6b8c"/><rect x="82" y="46" width="10" height="18" rx="4" fill="#5b6b8c"/>'+EYES+'<path d="M38 74 H62" stroke="#1c2340" stroke-width="4" stroke-linecap="round"/>')},
+ cat:{name:'Luna the space cat',hi:'Welcome aboard. Pick a planet of maths!',good:['Stellar!','Out of this world!','Purr-fect orbit!'],bad:['A small meteor. We fly on.','Check the map and try again.'],
+  svg:face('<circle cx="50" cy="53" r="44" fill="#dfe9ff" opacity=".55"/><path d="M22 22 L40 34 L22 50Z M78 22 L60 34 L78 50Z" fill="#8a76c9"/><ellipse cx="50" cy="58" rx="30" ry="27" fill="#a08ee0"/>'+EYES+'<path d="M46 66 L54 66 L50 71Z" fill="#f48fb1"/><path d="M20 62 L36 65 M20 72 L36 70 M80 62 L64 65 M80 72 L64 70" stroke="#4b3f7a" stroke-width="2"/>')},
+ dragon:{name:'Ember the dragon',hi:'Every solved task is a coin for the hoard.',good:['Blazing!','A coin for your hoard!','You are on fire!'],bad:['Even dragons miss. Try again.','Warm up and have another go.'],
+  svg:face('<path d="M26 34 L20 8 L42 26Z M74 34 L80 8 L58 26Z" fill="#ffd166"/><ellipse cx="50" cy="56" rx="34" ry="32" fill="#3fae7a"/><ellipse cx="50" cy="74" rx="22" ry="14" fill="#8fd9ae"/>'+EYES+'<circle cx="43" cy="72" r="2.5" fill="#1c5c40"/><circle cx="57" cy="72" r="2.5" fill="#1c5c40"/><path d="M40 80 Q50 86 60 80" stroke="#1c5c40" stroke-width="3" fill="none" stroke-linecap="round"/>')}
+};
+var skin='classic';
+try{var sk=localStorage.getItem('maths_skin');if(SKINS[sk])skin=sk}catch(e){}
+function setSkin(k){skin=k;try{localStorage.setItem('maths_skin',k)}catch(e){}document.documentElement.setAttribute('data-skin',k);render()}
+function mascot(text){return '<div class="buddy"><span class="face">'+SKINS[skin].svg+'</span><p>'+text+'</p></div>'}
+function decorate(){
+  if(st.view==='home'&&st.tab!=='parent'&&!app.querySelector('.skins')){
+    var box=document.createElement('section');box.className='sheet skins';
+    box.innerHTML=(skin==='classic'?'':mascot(SKINS[skin].hi))+'<div class="meta">Choose your theme</div><div class="row">'+Object.keys(SKINS).map(function(k){
+      return '<button type="button" class="btn sm skin" data-skin-btn="'+k+'" aria-pressed="'+(k===skin)+'">'+(SKINS[k].svg?'<span class="face">'+SKINS[k].svg+'</span>':'')+SKINS[k].name+'</button>'}).join('')+'</div>';
+    app.insertBefore(box,app.children[1]||null);
+    box.querySelectorAll('[data-skin-btn]').forEach(function(b){b.onclick=function(){setSkin(b.getAttribute('data-skin-btn'))}});
+  }
+  if(st.view==='run'&&skin!=='classic'){
+    var fb=app.querySelector('.fb.ok,.fb.bad');
+    if(fb&&!app.querySelector('.buddy')){
+      var list=SKINS[skin][fb.classList.contains('ok')?'good':'bad'],d=document.createElement('div');
+      d.innerHTML=mascot(list[(st.run.i+st.run.results.length)%list.length]);
+      fb.parentNode.insertBefore(d.firstChild,fb);
+    }
+  }
+}
+if(typeof MutationObserver!=='undefined'){
+  document.documentElement.setAttribute('data-skin',skin);
+  new MutationObserver(decorate).observe(app,{childList:true,subtree:true});
+  decorate();
 }
 </script>
 </body></html>
