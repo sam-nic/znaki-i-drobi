@@ -1353,7 +1353,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.8'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.9'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1707,6 +1707,9 @@ window.addEventListener('hashchange',function(){st.isOwner=/(^|[#&])parent($|&)/
 
 function SVOD_KIND(k){return false}
 /* ---------- Term questions inside topic tests ---------- */
+/* words with close meanings never appear together: each question has exactly one right answer */
+var CLOSE=[["to expand", "expand"], ["to simplify", "simplify", "cancel"], ["vertex", "vertex (vertices)", "apex"], ["decimal places (d.p.)", "decimal place"], ["bisector", "angle bisector"], ["acute", "obtuse", "acute / obtuse"], ["factor", "common factor", "divisor"], ["common denominator", "lowest common denominator (LCD)"], ["square", "square number"], ["monomial", "term"], ["unknown", "variable"], ["integer exponent", "exponent / index"], ["side", "edge"], ["fraction", "improper fraction", "negative fraction"]];
+function isClose(a,b){return CLOSE.some(function(g){return g.indexOf(a)>=0&&g.indexOf(b)>=0})}
 function termTask(mod,avoid,forced){
   var own=(TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0});
   var all=Object.keys(DEFS).filter(function(k){return k.indexOf('of (')!==0});
@@ -1718,7 +1721,7 @@ function termTask(mod,avoid,forced){
   var byWord=Math.random()<.5&&!names.some(function(w){return def.toLowerCase().indexOf(w)>=0});
   var others=shuffle(own.filter(function(k){return k!==key})).concat(shuffle(all)),list=[key],seen={};seen[def]=1;
   others.forEach(function(k){
-    if(list.length<4&&list.indexOf(k)<0&&!seen[DEFS[k][0]]){seen[DEFS[k][0]]=1;list.push(k)}});
+    if(list.length<4&&list.indexOf(k)<0&&!seen[DEFS[k][0]]&&!isClose(key,k)){seen[DEFS[k][0]]=1;list.push(k)}});
   list=shuffle(list);
   var opts=list.map(function(k){return '<span class="nolink">'+escA(byWord?k:DEFS[k][0])+'</span>'});
   var msg={type:'Maths vocabulary',msg:'Look at the meaning of each word again.'};
