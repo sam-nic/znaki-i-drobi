@@ -1348,11 +1348,12 @@ function buildTasks(kind,modId){
   return items.map(function(x){return x[1]});
 }
 function startRun(kind,modId){
-  var tasks=withTerms(kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId),kind);
+  var tasks=kind==='daily'?dailyTasks():withTerms(kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId),kind);
   st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],phase:'ask',fb:null,input:'',picked:null,sel:[]};
   st.view='run';render();window.scrollTo(0,0);
 }
 function runTitle(r){
+  if(r.kind==='daily')return 'Daily 5';
   var cn=r.mod&&/^c\d/.test(r.mod)?' of Chapter '+r.mod.slice(1):'';
   return r.kind==='diag'?'Diagnostic test'+cn:r.kind==='final'?'Final test'+cn:r.kind==='check'?'Check: '+modOf(r.mod).title:'Practice: '+modOf(r.mod).title;
 }
@@ -1366,7 +1367,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.12'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.13'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1412,6 +1413,7 @@ function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).
 function renderHome(){
   var p=progress(),ns=nextStep(p);
   var h=header();
+  h+=dailyCard();
   h+='<section class="sheet"><div class="next"><div class="meta">Next step</div><p>'+ns.text+'</p><div><button class="btn pen" id="nx">'+ns.btn+'</button></div></div></section>';
   CHAPS.forEach(function(c){
     if(c.ready){
@@ -1632,6 +1634,7 @@ async function finishRun(){
   if(r.kind==='check')ev.passed=(max-score)+(r.vocab||[]).filter(function(x){return !x.ok}).length<=MISS_MAX;
   if(r.kind==='diag')ev.need=Object.keys(badMods);
   if(r.kind==='final'){ev.mark=markOf(score/max);ev.need=Object.keys(badMods)}
+  if(r.kind==='daily')ev.mods=r.results.map(function(x){return x.mod});
   r.ev=ev;r.badMods=Object.keys(badMods);
   st.view='summary';render();window.scrollTo(0,0);
   await saveEvent(ev);
@@ -1845,6 +1848,39 @@ if(typeof MutationObserver!=='undefined'){
   new MutationObserver(function(){linkTerms(app)}).observe(app,{childList:true,subtree:true});
   linkTerms(app);
 }
+/* ---------- Daily 5: five mixed examples from topics already studied ---------- */
+var DAILY_N=5;
+/* passed topics; while there are fewer than two, topics already tried are added */
+function dailyTopics(){
+  var p=progress(),seen={};
+  st.events.forEach(function(e){
+    (e.mods||(e.kind==='module'||e.kind==='unlock'?[e.mod]:[])).forEach(function(id){seen[id]=Math.max(seen[id]||0,e.ts||0)})});
+  var list=MODS.map(function(m){return m.id}).filter(function(id){return p.passed[id]});
+  if(list.length<2)list=list.concat(Object.keys(seen).filter(function(id){return modOf(id)&&list.indexOf(id)<0}));
+  /* the longest unrepeated topics come first */
+  return shuffle(list).sort(function(a,b){return (seen[a]||0)-(seen[b]||0)});
+}
+function dailyTasks(){
+  var t=dailyTopics().slice(0,DAILY_N),used={},out=[],i;
+  if(!t.length)return out;
+  t=shuffle(t);
+  for(i=0;i<DAILY_N;i++)out.push(fresh(function(){return dailyOne(t[i%t.length],i)},used));
+  return out;
+}
+function dailyDone(){
+  var today=new Date(Date.now()).toDateString();
+  return st.events.filter(function(e){return e.kind==='daily'&&new Date(e.ts).toDateString()===today}).pop();
+}
+function dailyCard(){
+  var n=dailyTopics().length,d=dailyDone();
+  var text=!n?'Opens after your first topic check.':d?'Done today: '+d.score+' of '+d.max+' right on the first try. Come back tomorrow, or play once more.':'Five mixed examples from topics you have studied. About 5 minutes.';
+  return '<section class="sheet daily"><h3>Daily 5</h3><p class="note">'+text+'</p><div><button type="button" class="btn'+(d||!n?'':' main')+'" id="daily"'+(n?'':' disabled')+'>'+(d?'Once more':'Start')+'</button></div></section>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#daily');if(b&&!b.disabled)startRun('daily');
+});
+function dailyOne(mod){return typedGen(mod)}
+function fresh(make,seen){var t,i=0;do{t=make()}while(seen[t.q]&&++i<40);seen[t.q]=1;return t}
 /* ---------- Themes with our own characters ---------- */
 function face(body){return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+body+'</svg>'}
 var EYES='<circle cx="38" cy="52" r="6" fill="#1c2340"/><circle cx="62" cy="52" r="6" fill="#1c2340"/><circle cx="40" cy="50" r="2" fill="#fff"/><circle cx="64" cy="50" r="2" fill="#fff"/>';
