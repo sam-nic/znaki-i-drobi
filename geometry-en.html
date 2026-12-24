@@ -1445,7 +1445,7 @@ function renderRun(){
   var r=st.run,t=r.tasks[r.i],total=r.tasks.length;
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div>';
   h+='<section class="sheet">';
-  if(total)h+='<div class="row between"><span class="meta">Question '+(r.i+1)+' of '+total+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+r.i+'" aria-valuemax="'+total+'"><i style="width:'+Math.round(r.i/total*100)+'%"></i></div>';
+  if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for question '+origCount(r.tasks.slice(0,r.i+1)):'Question '+origCount(r.tasks.slice(0,r.i+1))+' of '+origCount(r.tasks))+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(origCount(r.tasks.slice(0,r.i+1))-1)+'" aria-valuemax="'+origCount(r.tasks)+'"><i style="width:'+Math.round((origCount(r.tasks.slice(0,r.i+1))-1)/origCount(r.tasks)*100)+'%"></i></div>';
   else h+='<span class="meta">Correct: '+r.results.filter(function(x){return x.ok}).length+' of '+r.results.length+'</span>';
   h+='<div class="q">'+t.q+'</div>';
   var locked=r.phase==='fb';
@@ -1495,7 +1495,7 @@ function renderRun(){
   else if(r.fb&&r.fb.res==='invalid')h+='<div class="fb form"><b>I couldn\'t read that answer</b><p>Type the number using digits. Examples: 45, 4.5, 1,250.</p></div>';
   h+='<div class="row">';
   if(!locked)h+='<button class="btn main" id="go"'+(t.multi&&!r.sel.some(Boolean)?' disabled':'')+'>Submit</button>';
-  else h+='<button class="btn main" id="nxt">'+(total&&r.i===total-1?'Finish':'Next')+'</button>';
+  else h+='<button class="btn main" id="nxt">'+(total&&r.i===total-1?'Finish':(r.fb&&r.fb.nextLabel||'Next'))+'</button>';
   h+='</div>';
   if(!locked&&!t.choice&&!t.multi&&!t.draw)h+='<p class="note">Type numbers using digits. Use a decimal point, for example 4.5.</p>';
   h+='</section>';
@@ -1549,7 +1549,8 @@ function submit(){
     if(fb.res==='invalid'||fb.res==='form'){r.fb=fb;r.phase='ask';render();return}
   }
   r.fb=fb;r.phase='fb';
-  r.results.push({ok:fb.res==='ok',mod:t.mod,type:fb.res==='ok'?null:(fb.type||T_OTHER)});
+  if(!t.retry)r.results.push({ok:fb.res==='ok',mod:t.mod,type:fb.res==='ok'?null:(fb.type||T_OTHER)});
+  if(fb.res!=='ok')addRetry(r,t,fb);
   render();
   if(fb.res==='ok')burst();
 }
@@ -1608,7 +1609,7 @@ function bindRun(){
 }
 
 async function finishRun(){
-  var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=r.tasks.length,errors={},badMods={};
+  var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=origCount(r.tasks),errors={},badMods={};
   r.results.forEach(function(x){if(!x.ok){errors[x.type]=(errors[x.type]||0)+1;badMods[x.mod]=true}});
   var ev={kind:r.kind==='check'?'module':r.kind,mod:r.mod||'',title:runTitle(r),score:score,max:max,errors:errors};
   if(r.kind==='check')ev.passed=score>=CHECK_PASS;
@@ -1701,11 +1702,11 @@ window.addEventListener('hashchange',function(){st.isOwner=/(^|[#&])parent($|&)/
 
 function SVOD_KIND(k){return false}
 /* ---------- Term questions inside topic tests ---------- */
-function termTask(mod,avoid){
+function termTask(mod,avoid,forced){
   var own=(TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0});
   var all=Object.keys(DEFS).filter(function(k){return k.indexOf('of (')!==0});
   var fresh=own.filter(function(k){return !avoid[k]});if(!own.length)return null;
-  var key=pick(fresh.length?fresh:own);avoid[key]=1;
+  var key=forced||pick(fresh.length?fresh:own);avoid[key]=1;
   var def=DEFS[key][0];
   var names=key.replace(/\s*\([^)]*\)/g,'').split(' / ').map(function(w){return w.replace(/^to /,'').toLowerCase()});
   /* "which word" only when the definition does not give the word away */
@@ -1730,6 +1731,26 @@ function withTerms(tasks,kind){
   for(var j=Math.min(1,idx.length-1);j<idx.length&&done<want;j+=step){
     var q=termTask(tasks[idx[j]].mod,avoid);if(q){tasks[idx[j]]=q;done++}}
   return tasks;
+}
+/* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
+function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
+function addRetry(r,t,fb){
+  var n=similarTask(t);
+  n.retry=true;
+  r.tasks.splice(r.i+1,0,n);
+  fb.nextLabel='Next: a similar question';
+}
+function origCount(list){return list.filter(function(x){return !x.retry}).length}
+function similarTask(t){
+  if(t.term)return termTask(t.mod,{},t.term);
+  if(t.theory)return poolTask(t.mod);
+  var c,i;
+  for(i=0;i<80;i++){
+    if(t.draw)c=drawGen(t.mod);
+    else{var g=nonZero(t.mod);if((g.choice||g.multi||g.draw)&&!t.choice&&i<79)continue;c=t.choice?numChoice(g):g}
+    if(simSig(c.q)===simSig(t.q))break;
+  }
+  return c;
 }
 /* ---------- Term explanations: English first, Russian on request ---------- */
 var DEFS={"ASA (angle-side-angle)": ["Triangles are congruent if two angles and the side between them are equal.", "Равенство по стороне и двум прилежащим углам."], "SAS (side-angle-side)": ["Triangles are congruent if two sides and the angle between them are equal.", "Равенство по двум сторонам и углу между ними."], "SSS (side-side-side)": ["Triangles are congruent if all three sides are equal.", "Равенство по трём сторонам."], "acute": ["Less than 90°.", "Меньше 90°."], "acute / obtuse": ["Less than 90° / between 90° and 180°.", "Меньше 90° / от 90° до 180°."], "adjacent angles": ["Two angles side by side on a straight line; they add up to 180°.", "Два соседних угла на прямой, в сумме 180°."], "alternate angles": ["Angles on opposite sides of the transversal, between the lines (a Z shape).", "Между прямыми по разные стороны секущей (буква Z)."], "altitude": ["A segment from a vertex that meets the opposite side (or its line) at 90°.", "Из вершины под прямым углом к противоположной стороне."], "angle": ["The figure made by two rays from one point.", "Фигура из двух лучей из одной точки."], "angle bisector": ["A line that cuts an angle into two equal angles.", "Делит угол пополам."], "apex": ["The vertex opposite the base.", "Вершина напротив основания."], "area": ["The amount of surface inside a flat shape.", "Размер поверхности внутри фигуры."], "axiom": ["A statement accepted as true without proof.", "Утверждение, принимаемое без доказательства."], "base": ["In 2³ the base is 2: the number being multiplied.", "В 2³ основание — 2."], "base angles": ["The two angles at the base of an isosceles triangle; they are equal.", "Два угла при основании, они равны."], "bisector": ["A line or ray that cuts something into two equal parts.", "Делит на две равные части."], "centre": ["The point in the middle, the same distance from every point of the circle.", "Точка посередине окружности."], "chord": ["A segment joining two points of a circle.", "Отрезок между двумя точками окружности."], "circle": ["All points at the same distance from the centre: the curved line itself.", "Все точки на равном расстоянии от центра (линия)."], "circumcentre": ["The centre of the circle through all three vertices of a triangle.", "Центр окружности через три вершины треугольника."], "clock face": ["The front of a clock with numbers and hands.", "Циферблат часов."], "co-interior angles": ["Angles between the lines on the same side of the transversal (a C shape).", "Между прямыми по одну сторону секущей (буква C)."], "congruent": ["Exactly the same shape and size.", "Одинаковые по форме и размеру."], "converse": ["The statement turned round: \"if A then B\" becomes \"if B then A\".", "Обратное утверждение: меняются условие и вывод."], "corresponding angles": ["Angles in the same position at each crossing (an F shape).", "На одинаковых местах у каждого пересечения (буква F)."], "corresponding sides": ["Sides in the same position in two shapes.", "Стороны на одинаковых местах в двух фигурах."], "cuboid": ["A box shape with six rectangular faces.", "«Коробка» с шестью прямоугольными гранями."], "degree": ["In algebra: the sum of the powers of the letters. In geometry: the unit of angle, °.", "В алгебре — сумма показателей; в геометрии — градус."], "diameter": ["A segment through the centre joining two points of the circle; twice the radius.", "Отрезок через центр, равен двум радиусам."], "disc": ["The circle together with everything inside it.", "Окружность вместе с внутренностью."], "edge": ["A line segment where two faces of a solid meet.", "Отрезок, где встречаются две грани."], "endpoint": ["A point at the end of a segment or at the start of a ray.", "Конец отрезка или начало луча."], "equidistant": ["At the same distance.", "На равном расстоянии."], "equilateral": ["A triangle with all three sides equal.", "Треугольник с тремя равными сторонами."], "exactly one": ["One, no more and no fewer.", "Одна, не больше и не меньше."], "face": ["A flat side of a solid shape.", "Плоская сторона тела."], "included angle": ["The angle between two given sides.", "Угол между двумя сторонами."], "intersect": ["To cross.", "Пересекаться."], "isosceles": ["A triangle with two equal sides.", "Треугольник с двумя равными сторонами."], "length": ["How long something is.", "Насколько длинный предмет."], "line": ["Straight and endless in both directions.", "Прямая, бесконечная в обе стороны."], "line segment": ["Part of a line between two points.", "Часть прямой между двумя точками."], "median": ["A segment from a vertex to the midpoint of the opposite side.", "Из вершины в середину противоположной стороны."], "midpoint": ["The point exactly halfway along a segment.", "Точка ровно посередине отрезка."], "obtuse": ["More than 90° but less than 180°.", "Больше 90°, но меньше 180°."], "opposite side": ["The side that does not touch the given vertex or angle.", "Сторона напротив вершины или угла."], "parallel axiom": ["Through a point not on a line there is exactly one line parallel to it.", "Через точку вне прямой проходит только одна параллельная."], "parallel lines": ["Lines in one plane that never meet.", "Прямые, которые не пересекаются."], "perimeter": ["The total distance around a shape.", "Длина границы фигуры."], "perpendicular": ["Meeting at a right angle.", "Под прямым углом."], "perpendicular bisector": ["A line at 90° to a segment through its midpoint.", "Прямая через середину отрезка под 90°."], "plane": ["A flat surface that goes on forever.", "Бесконечная ровная поверхность."], "polyline": ["A path made of segments joined end to end.", "Ломаная из отрезков."], "proof": ["A chain of reasons showing that a statement is true.", "Цепочка рассуждений, подтверждающая утверждение."], "property": ["Something that is always true for a figure.", "То, что всегда верно для фигуры."], "radius (radii)": ["A segment from the centre to the circle.", "Отрезок от центра до окружности."], "ray": ["Part of a line that starts at a point and goes on forever one way.", "Начинается в точке и идёт бесконечно в одну сторону."], "rectangle": ["A four-sided shape with four right angles.", "Четырёхугольник с четырьмя прямыми углами."], "respectively": ["In the same order as listed.", "В том же порядке, соответственно."], "right angle": ["An angle of exactly 90°.", "Угол 90°."], "rigid shape": ["A shape that cannot change while its sides stay the same: a triangle.", "Фигура, которую нельзя деформировать: треугольник."], "shared side": ["A side that belongs to both shapes.", "Сторона, общая для двух фигур."], "side": ["One of the segments that form a shape.", "Один из отрезков фигуры."], "square": ["A rectangle with all four sides equal. Also: a number times itself.", "Прямоугольник с равными сторонами."], "straight angle": ["An angle of exactly 180°: its sides form a straight line.", "Угол 180°."], "supplementary (add up to 180°)": ["Two angles whose sum is 180°.", "Два угла с суммой 180°."], "test / condition": ["A fact that lets you decide that a figure is of a certain kind.", "Признак, по которому узнают фигуру."], "theorem": ["A statement that has been proved.", "Доказанное утверждение."], "through a point": ["Passing over that point.", "Проходящий через эту точку."], "touch": ["To meet at exactly one point without crossing.", "Иметь одну общую точку, не пересекая."], "transversal": ["A line that crosses two other lines.", "Прямая, пересекающая две другие."], "triangle": ["A shape with three sides.", "Фигура с тремя сторонами."], "vertex": ["A corner point.", "Угловая точка."], "vertex (vertices)": ["A corner point, where sides or edges meet.", "Угловая точка, вершина."], "vertically opposite angles": ["The angles opposite each other where two lines cross; they are equal.", "Углы напротив друг друга при пересечении, равны."]};
