@@ -889,7 +889,7 @@ function queueRem(r,base,n,origNo){
 function warnBox(title,text){return '<div class="fb form"><b>'+title+'</b><p>'+text+'</p></div>'}
 function afterAnswer(t,fb){
   var r=st.run,ok=fb.res==='ok',res={ok:ok,mod:t.mod,type:ok?null:(fb.type||T_OTHER)};
-  if(!SVOD[r.kind]){if(!t.retry)r.results.push(res);if(!ok)addRetry(r,t,fb);return}
+  if(!SVOD[r.kind]){if(!t.retry)(t.vocab?(r.vocab=r.vocab||[]):r.results).push(res);if(!ok)addRetry(r,t,fb);return}
   if(!t.rem){
     r.results.push(res);
     if(!ok){queueRem(r,t,2,t.no);
@@ -945,7 +945,7 @@ function buildTasks(kind,modId){
   return tasks;
 }
 function startRun(kind,modId){
-  var tasks=kind==='train'?[multiOf(modOf(modId).gen())]:withTerms(buildTasks(kind,modId),kind);
+  var tasks=withTerms(kind==='train'?[multiOf(modOf(modId).gen())]:buildTasks(kind,modId),kind);
   st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],remResults:[],asked:0,fixed:0,phase:'ask',fb:null,input:'',picked:null,sel:[]};
   st.view='run';render();window.scrollTo(0,0);
 }
@@ -1032,7 +1032,8 @@ function renderRun(){
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">'+(r.kind==='train'?'Finish':'Exit')+'</button></div>';
   h+='<section class="sheet">';
   if(SVOD[r.kind])h+=fracMeta(r);
-  else if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for question '+origCount(r.tasks.slice(0,r.i+1)):'Question '+origCount(r.tasks.slice(0,r.i+1))+' of '+origCount(r.tasks))+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(origCount(r.tasks.slice(0,r.i+1))-1)+'" aria-valuemax="'+origCount(r.tasks)+'"><i style="width:'+Math.round((origCount(r.tasks.slice(0,r.i+1))-1)/origCount(r.tasks)*100)+'%"></i></div>';
+  else if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for '+qpos(r).name.toLowerCase()+' '+qpos(r).k:qpos(r).name+' '+qpos(r).k+' of '+qpos(r).n)+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(qpos(r).k-1)+'" aria-valuemax="'+qpos(r).n+'"><i style="width:'+Math.round((qpos(r).k-1)/qpos(r).n*100)+'%"></i></div>';
+  else if(t.vocab)h+='<span class="meta">'+(t.retry?'Try again: key word ':'Key word ')+qpos(r).k+' of '+qpos(r).n+'</span>';
   else h+='<span class="meta">Correct: '+r.results.filter(function(x){return x.ok}).length+' of '+r.results.length+'</span>';
   h+='<div class="q">'+t.q+'</div>';
   var locked=r.phase==='fb';
@@ -1186,7 +1187,7 @@ function bindRun(){
     var total=r.kind==='train'?null:r.tasks.length;
     if(total&&r.i===total-1)return finishRun();
     r.i++;
-    if(r.kind==='train'&&r.i>=r.tasks.length){var g=r.tasks.length%4===3&&termTask(r.mod,{})||multiOf(modOf(r.mod).gen());r.tasks.push(g)}
+    if(r.kind==='train'&&r.i>=r.tasks.length){r.tasks.push(multiOf(modOf(r.mod).gen()))}
     r.phase='ask';r.fb=null;r.input='';r.pow=false;r.picked=null;r.sel=[];render();window.scrollTo(0,0);
   };
 }
@@ -1225,6 +1226,7 @@ function renderSummary(){
   var r=st.run,ev=r.ev;
   var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
   h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
+  if(r.vocab&&r.vocab.length)h+='<p>Key words: '+r.vocab.filter(function(x){return x.ok}).length+' of '+r.vocab.length+' right on the first try.</p>';
   if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. Read the explanation again and have another go: the numbers will be different.')+'</p>';
   if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
   if(r.kind==='final'||SVOD[r.kind])h+='<p class="note">The mark out of 10 is approximate.</p>';
@@ -1308,25 +1310,31 @@ function termTask(mod,avoid,forced){
     choice:{opts:opts,correct:list.indexOf(key),vals:list.map(function(){return null}),msgs:list.map(function(k){return k===key?null:msg})},
     steps:termTag(key,escA(key))+': '+escA(def)};
 }
-/* replaces some tasks, so the number of questions and the pass mark stay the same */
+/* key words come first, then the examples; key words do not change the score or the pass mark */
 function withTerms(tasks,kind){
   if(SVOD_KIND(kind))return tasks;
-  var n=tasks.length,want=kind==='check'?2:kind==='train'?Math.floor(n/4):kind==='diag'?3:4,avoid={},done=0,idx=[];
-  for(var i=0;i<n;i++)if(!tasks[i].draw)idx.push(i);
-  var step=Math.max(1,Math.floor(idx.length/(want||1)));
-  for(var j=Math.min(1,idx.length-1);j<idx.length&&done<want;j+=step){
-    var q=termTask(tasks[idx[j]].mod,avoid);if(q){tasks[idx[j]]=q;done++}}
-  return tasks;
+  var list=[],avoid={};
+  function ownKeys(mod){return (TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0})}
+  function add(mod,key){var q=termTask(mod,avoid,key);if(q){q.vocab=true;list.push(q)}}
+  if(kind==='check'||kind==='train')ownKeys(tasks[0].mod).forEach(function(k){add(tasks[0].mod,k)});
+  else{var mods=[];tasks.forEach(function(t){if(mods.indexOf(t.mod)<0)mods.push(t.mod)});
+    mods=shuffle(mods).slice(0,kind==='diag'?3:4);
+    mods.forEach(function(m){var k=shuffle(ownKeys(m)).filter(function(x){return !avoid[x]})[0];if(k)add(m,k)})}
+  return shuffle(list).concat(tasks);
+}
+function qpos(r){
+  var t=r.tasks[r.i],same=function(x){return !x.retry&&!x.vocab===!t.vocab};
+  return {k:r.tasks.slice(0,r.i+1).filter(same).length,n:r.tasks.filter(same).length,name:t.vocab?'Key word':'Question'};
 }
 /* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
 function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
 function addRetry(r,t,fb){
   var n=similarTask(t);
-  n.retry=true;
+  n.retry=true;n.vocab=t.vocab;
   r.tasks.splice(r.i+1,0,n);
   fb.nextLabel='Next: a similar question';
 }
-function origCount(list){return list.filter(function(x){return !x.retry}).length}
+function origCount(list){return list.filter(function(x){return !x.retry&&!x.vocab}).length}
 function similarTask(t){
   if(t.term)return termTask(t.mod,{},t.term);
   var c,i;
