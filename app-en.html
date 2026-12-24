@@ -6,9 +6,48 @@
 .words{display:flex;flex-wrap:wrap;gap:8px}.words .term{border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
 #termdlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
 #termdlg::backdrop{background:rgba(0,0,0,.4)}#termdlg .in{padding:20px;display:flex;flex-direction:column;gap:12px}#termdlg p,#termdlg h3{margin:0}
-.buddy{display:flex;align-items:center;gap:12px}.buddy p{margin:0;background:var(--pen-bg);border-radius:14px;padding:10px 14px;font-weight:700}
-.buddy .face{width:64px;height:64px;flex:none}.face{display:inline-block}.face svg{width:100%;height:100%;display:block}
-.skin{display:inline-flex;align-items:center;gap:8px}.skin .face{width:32px;height:32px}.skin[aria-pressed="true"]{border-width:3px;border-color:var(--pen)}
+.buddy{display:flex;align-items:center;gap:14px}
+.buddy .toon{width:120px;flex:none}.buddy.big .toon{width:170px}.buddy.huge{flex-direction:column;text-align:center}.buddy.huge .toon{width:230px}
+.toon svg{width:100%;height:auto;display:block;overflow:visible}
+.buddy .say{margin:0;position:relative;background:var(--paper);border:2px solid var(--pen);border-radius:18px;padding:12px 16px;font-weight:700;font-size:18px;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.skin[aria-pressed="true"]{border-width:3px;border-color:var(--pen)}
+.toon .m,.toon .q-mark,.toon .fire{display:none}
+.mood-calm .m-calm,.mood-wave .m-happy,.mood-happy .m-happy,.mood-sad .m-sad,.mood-think .m-think{display:inline}
+.mood-think .q-mark{display:inline;animation:bob .7s ease-in-out infinite alternate}.mood-happy .fire{display:inline;transform-origin:100px 150px;animation:flame .25s ease-in-out infinite alternate}
+.toon .body{animation:breathe 2.4s ease-in-out infinite;transform-origin:100px 214px}
+.toon .eyes{animation:blink 3.6s infinite;transform-origin:100px 82px}
+.toon .tail{animation:wag 1.4s ease-in-out infinite alternate;transform-origin:136px 190px}
+.toon .wings{animation:flap 1.1s ease-in-out infinite alternate;transform-origin:100px 160px}
+.toon .ears{animation:twitch 4s infinite;transform-origin:100px 60px}
+.toon .bulb,.toon .lights{animation:glow 1.2s ease-in-out infinite alternate}
+.toon .arm-l{transform-origin:56px 150px}.toon .arm-r{transform-origin:144px 150px}
+.mood-wave .arm-r{animation:wave .5s ease-in-out 6 alternate}
+.mood-happy .body{animation:jump .7s ease-in-out 4}.mood-happy .arm-l{animation:cheerL .35s ease-in-out 8 alternate}.mood-happy .arm-r{animation:cheerR .35s ease-in-out 8 alternate}
+.mood-sad .body{animation:shake .5s ease-in-out 2,breathe 3s ease-in-out 1s infinite}.mood-sad .head{transform:translateY(8px) rotate(-5deg);transform-origin:100px 130px}
+.mood-think .head{animation:tilt 1.2s ease-in-out infinite alternate;transform-origin:100px 130px}.mood-think .pupils{animation:look 1.6s ease-in-out infinite alternate}
+@keyframes breathe{50%{transform:scale(1.02,.98)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes wag{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes flap{from{transform:scaleX(.82)}to{transform:scaleX(1.08)}}
+@keyframes twitch{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-4deg)}94%{transform:rotate(4deg)}}
+@keyframes glow{to{opacity:.35}}
+@keyframes wave{from{transform:rotate(-70deg)}to{transform:rotate(-125deg)}}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1)}15%{transform:scale(1.08,.9)}50%{transform:translateY(-32px) scale(.96,1.05)}85%{transform:scale(1.06,.93)}}
+@keyframes cheerL{from{transform:rotate(80deg)}to{transform:rotate(130deg)}}
+@keyframes cheerR{from{transform:rotate(-80deg)}to{transform:rotate(-130deg)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes tilt{from{transform:rotate(-4deg)}to{transform:rotate(9deg)}}
+@keyframes look{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+@keyframes bob{to{transform:translateY(-10px)}}
+@keyframes flame{to{transform:scale(1.15,1.3)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.sure{position:fixed;inset:0;background:rgba(10,14,30,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.sure .card{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:14px;animation:pop .4s cubic-bezier(.2,1.5,.4,1) both}
+.nudge{position:fixed;right:12px;bottom:12px;max-width:min(380px,94vw);pointer-events:none;z-index:40;animation:pop .4s both}
+.party{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}.party i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.6s linear 2 forwards;opacity:0}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(105vh) rotate(720deg)}}
+@media (max-width:480px){.buddy .toon{width:88px}.buddy.big .toon{width:120px}.buddy .say{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.toon *,.buddy .say,.sure .card,.nudge{animation:none!important}.party{display:none}}
 html[data-skin="fox"]{--pen:#b9500f;--pen-bg:#fdeede;--ground:#fff5ea;--grid:#f6dfc4}
 html[data-skin="robot"]{--pen:#1668b8;--pen-bg:#e3f0fd;--ground:#eef4fb;--grid:#d3e3f6}
 html[data-skin="cat"]{--pen:#6a45c2;--pen-bg:#efe9fd;--ground:#f3f0fd;--grid:#e0d8f6}
@@ -851,7 +890,7 @@ var LS='znaki_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.13'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.14'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1567,42 +1606,112 @@ document.addEventListener('click',function(e){
 });
 function dailyOne(mod,i){return levelTask(mod,i<2?1:i<4?2:3)}
 /* ---------- Themes with our own characters ---------- */
-function face(body){return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+body+'</svg>'}
-var EYES='<circle cx="38" cy="52" r="6" fill="#1c2340"/><circle cx="62" cy="52" r="6" fill="#1c2340"/><circle cx="40" cy="50" r="2" fill="#fff"/><circle cx="64" cy="50" r="2" fill="#fff"/>';
+function G(cls,body){return '<g class="'+cls+'">'+body+'</g>'}
+function eyes(y,dx){var l=100-dx,r=100+dx;return G('eyes','<ellipse cx="'+l+'" cy="'+y+'" rx="10" ry="12" fill="#fff"/><ellipse cx="'+r+'" cy="'+y+'" rx="10" ry="12" fill="#fff"/>'+G('pupils','<circle cx="'+l+'" cy="'+(y+2)+'" r="6" fill="#1c2340"/><circle cx="'+r+'" cy="'+(y+2)+'" r="6" fill="#1c2340"/><circle cx="'+(l+2)+'" cy="'+y+'" r="2" fill="#fff"/><circle cx="'+(r+2)+'" cy="'+y+'" r="2" fill="#fff"/>'))}
+function mouths(y,c){var s='" stroke="'+c+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  return G('m m-calm','<path d="M88 '+y+' Q100 '+(y+9)+' 112 '+y+s)+G('m m-happy','<path d="M84 '+(y-2)+' Q100 '+(y+22)+' 116 '+(y-2)+'Z" fill="#8a2332"/><path d="M92 '+(y+8)+' Q100 '+(y+4)+' 108 '+(y+8)+' Q100 '+(y+14)+' 92 '+(y+8)+'Z" fill="#ff8fa3"/>')+G('m m-sad','<path d="M88 '+(y+8)+' Q100 '+(y-3)+' 112 '+(y+8)+s)+G('m m-think','<path d="M90 '+(y+4)+' L112 '+y+s)}
+function arm(side,fill,hand){var x=side==='l'?56:144,h=side==='l'?30:170;return G('arm arm-'+side,'<path d="M'+x+' 150 Q'+((x+h)/2)+' 160 '+h+' 178" stroke="'+fill+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="'+h+'" cy="178" r="11" fill="'+hand+'"/>')}
+function feet(c){return '<ellipse cx="76" cy="214" rx="20" ry="10" fill="'+c+'"/><ellipse cx="124" cy="214" rx="20" ry="10" fill="'+c+'"/>'}
+function toon(body){return '<svg viewBox="0 0 200 230" aria-hidden="true" focusable="false"><ellipse class="shadow" cx="100" cy="220" rx="56" ry="7" fill="#000" opacity=".15"/>'+G('body',body)+'<g class="q-mark"><text x="166" y="40" font-size="44" font-weight="700" fill="#ff9f1c">?</text></g></svg>'}
 var SKINS={
- classic:{name:'Notebook',svg:''},
- fox:{name:'Pip the fox',hi:'Ready to explore? Words first, then examples.',good:['Sharp as a fox!','You tracked it down!','Great nose for numbers!'],bad:['Sniff around the solution, then try again.','Foxes never give up.'],
-  svg:face('<path d="M14 12 L38 30 L20 46Z M86 12 L62 30 L80 46Z" fill="#e8742c"/><ellipse cx="50" cy="56" rx="34" ry="30" fill="#f08a3c"/><path d="M18 62 Q34 90 50 90 Q66 90 82 62 Q66 70 50 60 Q34 70 18 62Z" fill="#fff4e6"/>'+EYES+'<ellipse cx="50" cy="70" rx="7" ry="5" fill="#1c2340"/>')},
- robot:{name:'Bolt the robot',hi:'Systems on. Which topic shall we compute?',good:['Correct! Circuits happy.','Calculation confirmed!','Power level up!'],bad:['Bug found. Let us debug it together.','Recalculating… try the next one.'],
-  svg:face('<path d="M50 8 V24" stroke="#5b6b8c" stroke-width="4"/><circle cx="50" cy="9" r="7" fill="#ffc13d"/><rect x="18" y="24" width="64" height="60" rx="14" fill="#9fb4d8"/><rect x="26" y="38" width="48" height="28" rx="12" fill="#eaf2ff"/><rect x="8" y="46" width="10" height="18" rx="4" fill="#5b6b8c"/><rect x="82" y="46" width="10" height="18" rx="4" fill="#5b6b8c"/>'+EYES+'<path d="M38 74 H62" stroke="#1c2340" stroke-width="4" stroke-linecap="round"/>')},
- cat:{name:'Luna the space cat',hi:'Welcome aboard. Pick a planet of maths!',good:['Stellar!','Out of this world!','Purr-fect orbit!'],bad:['A small meteor. We fly on.','Check the map and try again.'],
-  svg:face('<circle cx="50" cy="53" r="44" fill="#dfe9ff" opacity=".55"/><path d="M22 22 L40 34 L22 50Z M78 22 L60 34 L78 50Z" fill="#8a76c9"/><ellipse cx="50" cy="58" rx="30" ry="27" fill="#a08ee0"/>'+EYES+'<path d="M46 66 L54 66 L50 71Z" fill="#f48fb1"/><path d="M20 62 L36 65 M20 72 L36 70 M80 62 L64 65 M80 72 L64 70" stroke="#4b3f7a" stroke-width="2"/>')},
- dragon:{name:'Ember the dragon',hi:'Every solved task is a coin for the hoard.',good:['Blazing!','A coin for your hoard!','You are on fire!'],bad:['Even dragons miss. Try again.','Warm up and have another go.'],
-  svg:face('<path d="M26 34 L20 8 L42 26Z M74 34 L80 8 L58 26Z" fill="#ffd166"/><ellipse cx="50" cy="56" rx="34" ry="32" fill="#3fae7a"/><ellipse cx="50" cy="74" rx="22" ry="14" fill="#8fd9ae"/>'+EYES+'<circle cx="43" cy="72" r="2.5" fill="#1c5c40"/><circle cx="57" cy="72" r="2.5" fill="#1c5c40"/><path d="M40 80 Q50 86 60 80" stroke="#1c5c40" stroke-width="3" fill="none" stroke-linecap="round"/>')}
+ fox:{name:'Pip the fox',
+  svg:toon(G('tail','<path d="M138 190 Q196 188 184 120 Q170 150 132 160Z" fill="#f08a3c"/><path d="M184 120 Q190 142 184 156 Q175 146 172 138Z" fill="#fff4e6"/>')+feet('#7a3b12')+'<ellipse cx="100" cy="170" rx="46" ry="44" fill="#f08a3c"/><ellipse cx="100" cy="180" rx="28" ry="32" fill="#fff4e6"/><path d="M70 140 Q100 158 130 140 L122 156 Q100 166 78 156Z" fill="#2f7d5b"/>'+arm('l','#f08a3c','#7a3b12')+arm('r','#f08a3c','#7a3b12')+G('head',G('ears','<path d="M46 16 L84 46 L50 76Z M154 16 L116 46 L150 76Z" fill="#e8742c"/><path d="M54 30 L74 48 L56 64Z M146 30 L126 48 L144 64Z" fill="#ffd7b0"/>')+'<ellipse cx="100" cy="90" rx="62" ry="54" fill="#f08a3c"/><path d="M42 104 Q68 146 100 146 Q132 146 158 104 Q128 118 100 100 Q72 118 42 104Z" fill="#fff4e6"/>'+eyes(82,24)+'<ellipse cx="100" cy="108" rx="10" ry="7" fill="#1c2340"/>'+mouths(120,'#1c2340'))),
+  hi:['Pip here! Let\'s sniff out some answers.','New trail, new topic. Follow me!'],start:['Right, let\'s start!','Ears up. Here we go!'],next:['Nice, keep going!','I can smell another one.','Onward, explorer!'],
+  good:['Sharp as a fox!','You tracked it down!','Yes! What a nose!'],bad:['Sniff around the solution, then try again.','Foxes never give up.','Wrong burrow. Let\'s dig again.'],
+  doubt:['Hmm… are you really sure? My whiskers twitch.','Is that your final trail?','A fox would sniff twice. Would you?','Really? That one smells a bit funny to me…'],
+  win:['What a hunt! You did it!','Champion tracker!'],lose:['Tough trail today. Practise, and we\'ll hunt again.','No worries. Every fox gets lost once.']},
+ robot:{name:'Bolt the robot',
+  svg:toon(feet('#3d4a68')+'<rect x="58" y="132" width="84" height="76" rx="18" fill="#9fb4d8"/><rect x="76" y="148" width="48" height="30" rx="8" fill="#1c2340"/><g class="lights"><circle cx="88" cy="163" r="6" fill="#57e08f"/><circle cx="104" cy="163" r="6" fill="#ffc13d"/><circle cx="118" cy="163" r="4" fill="#ff6b6b"/></g>'+arm('l','#5b6b8c','#9fb4d8')+arm('r','#5b6b8c','#9fb4d8')+G('head',G('ears','<path d="M100 14 V42" stroke="#5b6b8c" stroke-width="6"/><circle class="bulb" cx="100" cy="14" r="11" fill="#ffc13d"/>')+'<rect x="36" y="38" width="128" height="100" rx="26" fill="#b7c9e8"/><rect x="50" y="56" width="100" height="68" rx="20" fill="#eaf2ff"/><rect x="22" y="70" width="14" height="34" rx="6" fill="#5b6b8c"/><rect x="164" y="70" width="14" height="34" rx="6" fill="#5b6b8c"/>'+eyes(80,22)+mouths(102,'#1c2340'))),
+  hi:['Bolt online. Loading a new topic…','Beep! Fresh data incoming.'],start:['Initialising. Let\'s begin!','3… 2… 1… compute!'],next:['Processing… great pace.','Next data packet.','Systems happy. Continue.'],
+  good:['Correct! Circuits happy.','Calculation confirmed!','Power level up!'],bad:['Bug found. Let us debug it.','Error is just data. Try again.','Recalculating…'],
+  doubt:['Beep. Confidence check: are you 100% sure?','My sensors detect… hesitation?','Shall I really save that answer?','Are you certain? Please verify your calculation.'],
+  win:['Mission complete! Outstanding!','Maximum score mode!'],lose:['Upgrade needed. Practice will charge us up.','Do not worry. Rebooting and retrying works.']},
+ cat:{name:'Luna the space cat',
+  svg:toon(G('tail','<path d="M136 196 Q190 200 176 140" stroke="#8a76c9" stroke-width="18" fill="none" stroke-linecap="round"/>')+feet('#4b3f7a')+'<ellipse cx="100" cy="170" rx="44" ry="44" fill="#e8eefc"/><rect x="76" y="156" width="48" height="26" rx="8" fill="#6a5acd"/><circle cx="90" cy="169" r="5" fill="#ffd166"/><circle cx="108" cy="169" r="5" fill="#ff8fa3"/>'+arm('l','#e8eefc','#a08ee0')+arm('r','#e8eefc','#a08ee0')+G('head','<circle cx="100" cy="88" r="76" fill="#cfe0ff" opacity=".45"/>'+G('ears','<path d="M46 34 L84 52 L46 86Z M154 34 L116 52 L154 86Z" fill="#8a76c9"/><path d="M54 48 L72 56 L54 74Z M146 48 L128 56 L146 74Z" fill="#f4b6d2"/>')+'<ellipse cx="100" cy="96" rx="56" ry="48" fill="#a08ee0"/>'+eyes(86,22)+'<path d="M93 106 L107 106 L100 115Z" fill="#f48fb1"/><path d="M42 100 L70 107 M42 118 L70 116 M158 100 L130 107 M158 118 L130 116" stroke="#4b3f7a" stroke-width="3" stroke-linecap="round"/>'+mouths(120,'#32285c'))),
+  hi:['Luna aboard. A new planet of maths!','We have landed on a new topic.'],start:['Engines on. Lift off!','Buckle up, let\'s fly!'],next:['Smooth orbit. Next one!','Purr… keep floating.','Another star ahead.'],
+  good:['Stellar!','Out of this world!','Purr-fect orbit!'],bad:['A small meteor. We fly on.','Check the map and try again.','Houston, one more try.'],
+  doubt:['Meow? Are you sure about that, captain?','Is that really the right planet?','Purr… think again, or launch?','Hmm. My star map says: check it twice.'],
+  win:['We reached the stars! Brilliant!','Mission accomplished, captain!'],lose:['We drifted a bit. Train, then fly again.','Space is big. We will find the way.']},
+ dragon:{name:'Ember the dragon',
+  svg:toon(G('wings','<path d="M62 140 Q6 84 14 164 Q34 148 40 170 Q50 152 66 172Z M138 140 Q194 84 186 164 Q166 148 160 170 Q150 152 134 172Z" fill="#2b8a5f"/>')+G('tail','<path d="M132 200 Q180 214 186 176" stroke="#3fae7a" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M176 180 L192 156 L200 184Z" fill="#ffd166"/>')+feet('#1f6b47')+'<ellipse cx="100" cy="170" rx="46" ry="44" fill="#3fae7a"/><ellipse cx="100" cy="178" rx="28" ry="32" fill="#d8f3c0"/><path d="M80 168 H120 M78 182 H122 M82 196 H118" stroke="#a9d98c" stroke-width="3"/>'+arm('l','#3fae7a','#1f6b47')+arm('r','#3fae7a','#1f6b47')+G('head',G('ears','<path d="M58 58 L44 10 L90 42Z M142 58 L156 10 L110 42Z" fill="#ffd166"/>')+'<ellipse cx="100" cy="90" rx="60" ry="54" fill="#3fae7a"/><ellipse cx="100" cy="118" rx="42" ry="28" fill="#8fd9ae"/>'+eyes(76,24)+'<circle cx="88" cy="106" r="4" fill="#1c5c40"/><circle cx="112" cy="106" r="4" fill="#1c5c40"/>'+mouths(122,'#1c5c40'))+G('fire','<path d="M100 150 Q76 176 100 196 Q124 176 100 150Z" fill="#ff7a1a"/><path d="M100 164 Q88 180 100 192 Q112 180 100 164Z" fill="#ffd166"/>')),
+  hi:['Ember is awake. A new cave of knowledge!','New topic, new treasure!'],start:['Let the quest begin!','Wings out. Here we go!'],next:['Another coin for the hoard?','You\'re warming up!','Fly on, brave one.'],
+  good:['Blazing!','A coin for your hoard!','You are on fire!'],bad:['Even dragons miss. Try again.','Smoke, no fire. Once more!','Warm up and have another go.'],
+  doubt:['Grrr… are you absolutely sure?','Would you bet your gold on it?','Hmm. Do you want to think again, brave one?','Is that truly your answer? I raise one eyebrow.'],
+  win:['A legendary victory! ROAR!','The treasure is yours!'],lose:['The dragon keeps the gold today. Train and come back!','Brave try. Sharpen your sword and return.']}
 };
-var skin='classic';
-try{var sk=localStorage.getItem('maths_skin');if(SKINS[sk])skin=sk}catch(e){}
-function setSkin(k){skin=k;try{localStorage.setItem('maths_skin',k)}catch(e){}document.documentElement.setAttribute('data-skin',k);render()}
-function mascot(text){return '<div class="buddy"><span class="face">'+SKINS[skin].svg+'</span><p>'+text+'</p></div>'}
+var KEYS=Object.keys(SKINS),skin='auto',runNo=0,lastRun=null,lastDoubt=false,doubtGap=0;
+try{var sk=localStorage.getItem('maths_skin');if(SKINS[sk]||sk==='auto'||sk==='classic')skin=sk}catch(e){}
+function setSkin(k){skin=k;try{localStorage.setItem('maths_skin',k)}catch(e){}render()}
+/* in the surprise mode every topic has its own character */
+function who(){
+  if(skin!=='auto')return skin;
+  var id=st.view==='lesson'?st.mod:(st.view==='run'||st.view==='summary')&&st.run?st.run.mod:null;
+  var i=id?MODS.findIndex(function(m){return m.id===id}):-1;
+  return KEYS[(i>=0?i:runNo)%KEYS.length];
+}
+function pickOne(a){return a[Math.floor(Math.random()*a.length)]}
+function mascot(k,mood,text,size){return '<div class="buddy '+(size||'')+' mood-'+mood+'"><div class="toon">'+SKINS[k].svg+'</div><p class="say">'+text+'</p></div>'}
+function el(html){var d=document.createElement('div');d.innerHTML=html;return d.firstChild}
+function confetti(){var c='';for(var i=0;i<36;i++)c+='<i style="left:'+Math.round(Math.random()*100)+'%;background:hsl('+i*47%360+',85%,60%);animation-delay:'+(Math.random()*.9).toFixed(2)+'s"></i>';return '<div class="party" aria-hidden="true">'+c+'</div>'}
+function good(ev){return ev.kind==='module'?ev.passed:ev.score/ev.max>=.7}
 function decorate(){
+  var k=who();
+  if(document.documentElement.getAttribute('data-skin')!==k)document.documentElement.setAttribute('data-skin',k);
   if(st.view==='home'&&st.tab!=='parent'&&!app.querySelector('.skins')){
     var box=document.createElement('section');box.className='sheet skins';
-    box.innerHTML=(skin==='classic'?'':mascot(SKINS[skin].hi))+'<div class="meta">Choose your theme</div><div class="row">'+Object.keys(SKINS).map(function(k){
-      return '<button type="button" class="btn sm skin" data-skin-btn="'+k+'" aria-pressed="'+(k===skin)+'">'+(SKINS[k].svg?'<span class="face">'+SKINS[k].svg+'</span>':'')+SKINS[k].name+'</button>'}).join('')+'</div>';
+    var names={auto:'Surprise me'};KEYS.forEach(function(x){names[x]=SKINS[x].name});names.classic='Notebook';
+    box.innerHTML=(k==='classic'?'':mascot(k,'wave',pickOne(SKINS[k].hi),'big'))+'<div class="meta">Choose your buddy</div><div class="row">'+Object.keys(names).map(function(x){
+      return '<button type="button" class="btn sm skin" data-skin-btn="'+x+'" aria-pressed="'+(x===skin)+'">'+names[x]+'</button>'}).join('')+'</div>';
     app.insertBefore(box,app.children[1]||null);
     box.querySelectorAll('[data-skin-btn]').forEach(function(b){b.onclick=function(){setSkin(b.getAttribute('data-skin-btn'))}});
+    return;
   }
-  if(st.view==='run'&&skin!=='classic'){
-    var fb=app.querySelector('.fb.ok,.fb.bad');
-    if(fb&&!app.querySelector('.buddy')){
-      var list=SKINS[skin][fb.classList.contains('ok')?'good':'bad'],d=document.createElement('div');
-      d.innerHTML=mascot(list[(st.run.i+st.run.results.length)%list.length]);
-      fb.parentNode.insertBefore(d.firstChild,fb);
-    }
+  if(k==='classic'||app.querySelector('.buddy'))return;
+  var first=app.children[1]||null;
+  if(st.view==='lesson')app.insertBefore(el(mascot(k,'wave',pickOne(SKINS[k].hi),'')),first);
+  else if(st.view==='run'){
+    var r=st.run,fb=r.phase==='fb'?r.fb:null,mood,line;
+    if(r!==lastRun){lastRun=r;runNo++}
+    if(fb){mood=fb.res==='ok'?'happy':'sad';line=pickOne(SKINS[k][fb.res==='ok'?'good':'bad'])}
+    else if(r.i===0){mood='wave';line=pickOne(SKINS[k].start)}
+    else{mood='calm';line=pickOne(SKINS[k].next)}
+    app.insertBefore(el(mascot(k,mood,line,'')),first);
+  }else if(st.view==='summary'&&st.run&&st.run.ev){
+    var win=good(st.run.ev),node=el(mascot(k,win?'happy':'sad',pickOne(SKINS[k][win?'win':'lose']),'huge'));
+    app.insertBefore(node,first);
+    if(win)app.insertBefore(el(confetti()),first);
   }
 }
+/* "Are you sure?" — random, so it never hints whether the answer is right */
+function doubtNow(){
+  if(who()==='classic')return false;
+  if(doubtGap>0){doubtGap--;return false}
+  if(Math.random()<.4){doubtGap=2;return true}
+  return false;
+}
+function askSure(index){
+  var k=who(),o=document.createElement('div');o.className='sure';
+  o.innerHTML='<div class="card" role="dialog" aria-modal="true">'+mascot(k,'think',pickOne(SKINS[k].doubt),'big')+'<div class="row"><button type="button" class="btn main" data-yes>Yes, I\'m sure!</button><button type="button" class="btn" data-no>Let me think</button></div></div>';
+  document.body.appendChild(o);
+  o.querySelector('[data-no]').onclick=function(){o.remove()};
+  o.querySelector('[data-yes]').onclick=function(){o.remove();st.run.picked=index;submit()};
+  o.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')o.remove()});
+  o.querySelector('[data-yes]').focus();
+}
+function nudge(){
+  var k=who(),o=el('<div class="nudge">'+mascot(k,'think',pickOne(SKINS[k].doubt),'')+'</div>');
+  document.body.appendChild(o);setTimeout(function(){o.remove()},2600);
+}
 if(typeof MutationObserver!=='undefined'){
-  document.documentElement.setAttribute('data-skin',skin);
+  /* capture phase: the question can be put before the answer is taken */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-opt]');
+    if(b&&!b.disabled&&doubtNow()){e.stopPropagation();e.preventDefault();askSure(Number(b.getAttribute('data-opt')))}
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-m]');
+    if(b&&b.getAttribute('aria-pressed')==='true'&&!document.querySelector('.nudge')&&doubtNow())nudge();
+  });
   new MutationObserver(decorate).observe(app,{childList:true,subtree:true});
   decorate();
 }
