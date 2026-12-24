@@ -1,0 +1,1698 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Geometry 7</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
+<style>
+/* Layout: одна колонка на листе в клетку. Главная: план занятий, затем экраны урока, заданий и итога. */
+:root{
+  --paper:#fbfcfe; --grid:#dfe7f2; --ground:#f0f4fa;
+  --ink:#1c2a55; --ink-soft:#56628a; --line:#c9d3e6;
+  --pen:#c4372b; --pen-bg:#fbe9e6;
+  --ok:#2c7a4b; --ok-bg:#e3f3e9; --part:#9a6a12; --part-bg:#fbf0d6;
+  --f-display:'Neucha','Comic Sans MS',cursive;
+  --f-body:'PT Sans',system-ui,sans-serif;
+  --f-math:'PT Serif',Georgia,serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#192142; --grid:#222c52; --ground:#131a36;
+  --ink:#e4e9fa; --ink-soft:#9aa6cc; --line:#34406b;
+  --pen:#ff8173; --pen-bg:#3b2430;
+  --ok:#6fd49a; --ok-bg:#1d3a31; --part:#f0c46a; --part-bg:#3a3320;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#192142; --grid:#222c52; --ground:#131a36;
+  --ink:#e4e9fa; --ink-soft:#9aa6cc; --line:#34406b;
+  --pen:#ff8173; --pen-bg:#3b2430;
+  --ok:#6fd49a; --ok-bg:#1d3a31; --part:#f0c46a; --part-bg:#3a3320;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{
+  background-color:var(--ground);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);font:17px/1.55 var(--f-body);
+  padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+#app{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance}
+h2{font-size:28px;line-height:1.1}
+h3{font-size:20px}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--pen);outline-offset:2px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-size:22px}
+.brand small{font-family:var(--f-body);font-size:13px;color:var(--ink-soft);margin-left:8px}
+.tabs{display:flex;gap:6px}
+.tab{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 16px;min-height:44px;font-size:16px}
+.tab[aria-current="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.meta{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.soft{color:var(--ink-soft)}
+.btn{border:1px solid var(--ink);background:transparent;border-radius:8px;padding:12px 20px;min-height:48px;font-size:17px;font-weight:700}
+.btn.main{background:var(--ink);color:var(--paper)}
+.btn.pen{background:var(--pen);border-color:var(--pen);color:#fff}
+.btn.sm{padding:8px 14px;min-height:44px;font-size:16px;font-weight:400}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.next{border:1px solid var(--pen);background:var(--pen-bg);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.mods{display:flex;flex-direction:column;gap:8px}
+.mod{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:64px;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:12px 14px}
+.mod .n{font-family:var(--f-display);font-size:24px;width:28px;flex:none;color:var(--ink-soft)}
+.mod .t{flex:1;min-width:0}
+.mod .t b{display:block}
+.mod .t span{font-size:15px;color:var(--ink-soft)}
+.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.rp{margin:0;white-space:pre-wrap;font:16px/1.5 var(--f-body);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;user-select:all}
+sup{font-size:.7em;line-height:0}
+.chip{font-size:13px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.chip.need{background:var(--pen-bg);border-color:var(--pen);color:var(--pen)}
+.chip.key{background:var(--part-bg);border-color:var(--part);color:var(--part)}
+.box{border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.box.rule{background:color-mix(in srgb,var(--ink) 6%,var(--paper));border-color:var(--ink)}
+.box.warn{background:var(--pen-bg);border-color:var(--pen)}
+.box .h{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.math{font-family:var(--f-math);font-size:19px;line-height:1.7}
+.ex{font-family:var(--f-math);font-size:24px;white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 2px;font-size:.9em}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.fr>span:last-child{padding:0 4px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font-size:15px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--ink-soft)}
+.step[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ink)}
+.q{font-family:var(--f-math);font-size:20px;line-height:1.6}
+.ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ans input{font:24px var(--f-math);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:9px 12px;width:min(100%,240px)}
+.ans input.ok{border-color:var(--ok);background:var(--ok-bg)}
+.ans input.bad{border-color:var(--pen);background:var(--pen-bg)}
+.keys{display:flex;gap:6px}
+.keys button{min-width:44px;height:44px;border:1px solid var(--line);background:var(--paper);border-radius:8px;font:22px var(--f-math)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:360px}
+.pad button{height:56px;border:1px solid var(--line);background:var(--paper);border-radius:10px;font:26px var(--f-math);touch-action:manipulation}
+.pad button:active{background:color-mix(in srgb,var(--ink) 12%,var(--paper))}
+.pad .wide{grid-column:span 2;font:17px var(--f-body)}
+.pad button.on,.keys button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pad .fn{background:color-mix(in srgb,var(--ink) 8%,var(--paper))}
+.prev{min-height:44px;display:flex;align-items:center;font-family:var(--f-math);font-size:20px;color:var(--ink-soft)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.opt{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px;font-family:var(--f-math);font-size:22px;min-height:60px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.opt.wrong{border-color:var(--pen);background:var(--pen-bg)}
+.opts.multi{grid-template-columns:1fr}
+.opt.chk{display:flex;align-items:center;gap:12px;text-align:left;font-size:20px;min-height:56px;line-height:1.5}
+.opt.chk .bx{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font:700 18px var(--f-body);line-height:1}
+.opt.chk[aria-pressed="true"]{border-color:var(--ink);background:var(--grid)}
+.opt.chk[aria-pressed="true"] .bx{background:var(--ink);color:var(--paper)}
+.opt.miss{border-style:dashed;border-color:var(--ok)}
+.hint{font-size:15px;color:var(--ink-soft)}
+.opt.chk .lb{flex:1;min-width:0}
+.tag{display:block;font:14px var(--f-body);color:var(--ink-soft)}
+.fb{border:1px solid;border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:var(--ok-bg);border-color:var(--ok)}
+.fb.bad{background:var(--pen-bg);border-color:var(--pen)}
+.fig{margin:4px 0 10px}.fig svg{display:block;margin:0 auto}
+.soon{opacity:.75}
+#board{display:block;width:100%;height:auto;aspect-ratio:960/660;border:1px solid var(--line);border-radius:6px;background:var(--paper);touch-action:none;cursor:crosshair}
+.confetti{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50}
+.confetti i{position:absolute;left:0;top:0;width:9px;height:14px;border-radius:2px;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .fb.ok{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+  .fb.ok b::before{content:'\2605';display:inline-block;margin-right:8px;color:#f2b01e;animation:spin .7s ease-out}
+  .fb.bad{animation:shake .45s ease-in-out}
+  .confetti i{animation:cf 1.2s cubic-bezier(.2,.7,.4,1) forwards}
+  @keyframes pop{0%{transform:scale(.88);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes spin{from{transform:rotate(-200deg) scale(.2)}to{transform:rotate(0) scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px)}35%{transform:translateX(6px)}55%{transform:translateX(-4px)}75%{transform:translateX(3px)}}
+  @keyframes cf{0%{opacity:1;transform:translate(0,0) rotate(0)}40%{opacity:1;transform:translate(var(--x1),var(--y1)) rotate(var(--r))}100%{opacity:0;transform:translate(var(--x2),var(--y2)) rotate(calc(var(--r)*2))}}
+}
+.fb.form{background:var(--part-bg);border-color:var(--part)}
+.fb .sol{font-family:var(--f-math);font-size:18px;line-height:1.8}
+.score{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.score .big{font-family:var(--f-display);font-size:60px;line-height:1}
+.score .mark{font-family:var(--f-display);font-size:60px;line-height:1;color:var(--pen)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;border:1px solid var(--pen);color:var(--pen);background:var(--pen-bg);border-radius:999px;padding:2px 10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.ev{border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
+.ev .head{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.note{font-size:15px;color:var(--ink-soft)}
+svg text{fill:currentColor;font-family:var(--f-math)}
+@media (max-width:480px){.sheet{padding:16px 14px}.q{font-size:22px;line-height:1.7}.ex{font-size:26px}.math{font-size:20px}.row .btn{flex:1 1 150px}.opts{grid-template-columns:1fr 1fr}.opt{font-size:24px;min-height:64px}.ans input{width:100%;font-size:26px;height:56px}.prev{font-size:22px}.score .big,.score .mark{font-size:52px}h2{font-size:30px}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(3px)}}}
+.gl{border-collapse:collapse;width:100%;font-size:16px}.gl th,.gl td{text-align:left;vertical-align:top;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}.gl th{width:50%}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+</style>
+</head><body>
+<div id="app"></div>
+<script>
+/* ================= Математика ================= */
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t}return a}
+function lcm(a,b){return a/gcd(a,b)*b}
+function F(n,d){if(d===undefined)d=1;if(!d)return null;if(d<0){n=-n;d=-d}var g=gcd(n,d)||1;return {n:n/g,d:d/g}}
+function add(a,b){return F(a.n*b.d+b.n*a.d,a.d*b.d)}
+function sub(a,b){return F(a.n*b.d-b.n*a.d,a.d*b.d)}
+function mul(a,b){return F(a.n*b.n,a.d*b.d)}
+function dvd(a,b){return b.n?F(a.n*b.d,a.d*b.n):null}
+function neg(a){return F(-a.n,a.d)}
+function eqF(a,b){return !!a&&!!b&&a.n===b.n&&a.d===b.d}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function sgn(){return Math.random()<.5?-1:1}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function mixedOf(x){var n=Math.abs(x.n),w=Math.floor(n/x.d);return {s:x.n<0?-1:1,w:w,n:n-w*x.d,d:x.d}}
+
+/* ---------- Запись чисел (HTML) ---------- */
+function fr(n,d){return '<span class="fr"><span>'+n+'</span><span>'+d+'</span></span>'}
+function Hr(n,d){return (n<0?'−':'')+(d===1?Math.abs(n):fr(Math.abs(n),d))}
+function H(x){return Hr(x.n,x.d)}
+function Hm(x){if(x.d===1||Math.abs(x.n)<x.d)return H(x);var m=mixedOf(x);return (m.s<0?'−':'')+m.w+(m.n?fr(m.n,m.d):'')}
+function Hmx(w,n,d){return w+fr(n,d)} // положительное смешанное число
+function I(x){return x<0?'−'+(-x):String(x)}
+function Ip(x){return x<0?'('+I(x)+')':String(x)}
+function Pp(x,h){return x.n<0?'('+h+')':h}
+function EX(h){return '<span class="ex">'+h+'</span>'}
+/* ---------- Разбор введённого ответа ---------- */
+var SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+function parseAns(str){
+  var s=String(str||'').replace(/[\u00a0\u202f\u2009\u2007]/g,' ').trim().replace(/[−–—]/g,'-').replace(/,/g,'.');
+  /* терпимость к записи: «x = 5», «+5», «5.», «.5», разряды через пробел «70 000» */
+  if(/^-?\s*[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(String(str).trim().replace(/[−–—]/g,'-')))s=String(str).trim().replace(/[−–—]/g,'-').replace(/,/g,'');
+  s=s.replace(/^[A-Za-z]\s*=\s*/,'').replace(/^\+\s*/,'').replace(/[.\s]+$/,'').replace(/^(-?)\s*\./,function(_,m){return m+'0.'});
+  if(/^-?\s*\d{1,3}(\s\d{3})+(\.\d+)?$/.test(s))s=s.replace(/\s/g,'');
+  s=s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g,function(x){return '^'+x.replace(/./g,function(c){return c==='⁻'?'-':SUPD.indexOf(c)})});
+  var m;
+  if((m=s.match(/^(-?)\s*(\d+)\s*\^\s*(-?\d+)$/))){
+    var bs0=+m[2],ex0=+m[3];if(Math.abs(ex0)>12||(bs0===0&&ex0<0))return null;
+    return {kind:'pow',s:m[1]?-1:1,b:bs0,e:ex0,v:mul(F(m[1]?-1:1),pwr(F(bs0),ex0))};
+  }
+  if((m=s.match(/^(-?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/))){
+    var w=+m[2],n=+m[3],d=+m[4];if(!d)return null;
+    return {kind:'mixed',s:m[1]?-1:1,w:w,n:n,d:d,v:F((m[1]?-1:1)*(w*d+n),d)};
+  }
+  if((m=s.match(/^(-?)\s*(\d+)\s*\/\s*(\d+)$/))){
+    var n2=+m[2],d2=+m[3];if(!d2)return null;
+    return {kind:'frac',s:m[1]?-1:1,n:n2,d:d2,v:F((m[1]?-1:1)*n2,d2)};
+  }
+  if((m=s.match(/^(-?)\s*(\d+)(?:\.(\d+))?$/))){
+    var dec=m[3]||'',den=Math.pow(10,dec.length),num=+(m[2]+dec);
+    return {kind:dec?'dec':'int',s:m[1]?-1:1,v:F((m[1]?-1:1)*num,den),raw:s};
+  }
+  return null;
+}
+function previewHTML(p){
+  if(!p)return '';
+  var sg=p.s<0?'−':'';
+  if(p.kind==='mixed')return sg+p.w+fr(p.n,p.d);
+  if(p.kind==='frac')return sg+fr(p.n,p.d);
+  if(p.kind==='pow')return sg+p.b+'<sup>'+(p.e<0?'−'+(-p.e):p.e)+'</sup>';
+  return sg+(p.kind==='dec'?p.raw.replace('-',''):Math.abs(p.v.n));
+}
+var T_OTHER='Other mistake';
+function judge(t,input){
+  var p=parseAns(input);
+  if(!p)return {res:'invalid'};
+  if(!eqF(p.v,t.ans))return wrongOf(t,p.v);
+  if(p.kind==='frac'&&(gcd(p.n,p.d)!==1))return {res:'form',msg:'The value is right, but the fraction can be simplified. Simplify it fully and enter it again.'};
+  if(p.kind==='frac'&&p.d===1)return {res:'form',msg:'Write a whole number without a denominator.'};
+  if(p.kind==='mixed'){
+    if(p.n>=p.d||gcd(p.n,p.d)!==1)return {res:'form',msg:'The fractional part is not right: it must be a proper fraction in its simplest form.'};
+  }
+  if(t.form==='improper'&&p.kind==='mixed')return {res:'form',msg:'You need an improper fraction here, not a mixed number.'};
+  if(t.form==='mixed'&&p.kind!=='mixed')return {res:'form',msg:'You need a mixed number here: a whole part and a proper fraction, for example 3 2/5.'};
+  return {res:'ok'};
+}
+function wrongOf(t,v){
+  for(var i=0;i<t.traps.length;i++)if(eqF(v,t.traps[i].v))return {res:'wrong',type:t.traps[i].type,msg:t.traps[i].msg};
+  return {res:'wrong',type:T_OTHER,msg:''};
+}
+
+/* ================= Задания ================= */
+function TR(v,type,msg){return {v:v,type:type,msg:msg}}
+function mk(mod,q,ans,traps,steps,form){
+  var seen=[ans];
+  var tr=(traps||[]).filter(function(t){
+    if(!t.v)return false;
+    for(var i=0;i<seen.length;i++)if(eqF(seen[i],t.v))return false;
+    seen.push(t.v);return true;
+  });
+  return {mod:mod,q:q,ans:ans,traps:tr,steps:steps,form:form||null};
+}
+/* показ дробей как числитель/знаменатель с знаком */
+/* ================= Геометрия: чертежи (SVG) ================= */
+function pwr(a,n){var r=F(1),k=Math.abs(n),i;for(i=0;i<k;i++)r=mul(r,a);return n<0?dvd(F(1),r):r}
+function r1(x){return Math.round(x*10)/10}
+function sv(w,h,body,label){return '<div class="fig"><svg viewBox="0 0 '+w+' '+h+'" width="100%" style="max-width:'+w+'px;color:var(--ink)" role="img" aria-label="'+(label||'Diagram')+'" font-family="PT Serif,Georgia,serif" font-size="16">'+body+'</svg></div>'}
+function tx(x,y,s,o){o=o||{};return '<text x="'+r1(x)+'" y="'+r1(y)+'" text-anchor="'+(o.a||'middle')+'"'+(o.s?' font-size="'+o.s+'"':'')+(o.b?' font-weight="700"':'')+(o.c||o.halo?' style="'+(o.c?'fill:'+o.c+';':'')+(o.halo?'paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round':'')+'"':'')+'>'+s+'</text>'}
+function ln(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+r1(x1)+'" y1="'+r1(y1)+'" x2="'+r1(x2)+'" y2="'+r1(y2)+'" stroke="'+(o.c||'currentColor')+'" stroke-width="'+(o.w||2)+'"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+' stroke-linecap="round"/>'}
+function dt(x,y,c){return '<circle cx="'+r1(x)+'" cy="'+r1(y)+'" r="4" fill="'+(c||'currentColor')+'"/>'}
+function qm(s){return s==='?'?{c:'var(--pen)',b:1}:{}}
+
+/* отрезок с точками: names, lens (пропорции), labels над промежутками, total — скобка снизу */
+function lineFig(names,lens,labels,total,o){
+  o=o||{};var x0=28,x1=332,S=lens.reduce(function(a,b){return a+b},0),k=(x1-x0)/S,y=50,x=[x0],i,b='';
+  for(i=0;i<lens.length;i++)x.push(x[i]+lens[i]*k);
+  b+=ln(x0-16,y,x1+16,y,{w:2});
+  for(i=0;i<x.length;i++)b+=dt(x[i],y)+tx(x[i],y+24,names[i]||'',{b:1});
+  (o.eq||[]).forEach(function(j){var c=(x[j]+x[j+1])/2;b+=ln(c,y-8,c,y+8,{w:2.5,c:'var(--pen)'})});
+  (labels||[]).forEach(function(l,j){if(l!=null)b+=tx((x[j]+x[j+1])/2,y-16,l,qm(l))});
+  if(total!=null){var t=o.tr||[0,x.length-1],a=x[t[0]],e=x[t[1]],yy=y+40;
+    b+=ln(a,yy,e,yy,{w:1.5})+ln(a,yy-5,a,yy+5,{w:1.5})+ln(e,yy-5,e,yy+5,{w:1.5})+tx((a+e)/2,yy+22,total,qm(total))}
+  return sv(360,total!=null?y+80:y+38,b,'Line segment with marked points');
+}
+
+/* ломаная (closed=false) или многоугольник (closed=true) с подписанными сторонами */
+function polyFig(names,labels,closed){
+  var n=names.length,P=[],i,b='',cx=180,cy=88;
+  if(closed){for(i=0;i<n;i++){var a=-Math.PI/2+2*Math.PI*i/n+(i%2?.14:-.1);P.push([cx+120*Math.cos(a)*(1+((i*7)%3-1)*.07),cy+60*Math.sin(a)*(1+((i*5)%3-1)*.08)])}}
+  else{for(i=0;i<n;i++)P.push([36+i*(288/(n-1)),i%2?44:126])}
+  var m=closed?n:n-1;
+  for(i=0;i<m;i++){var p=P[i],q=P[(i+1)%n];b+=ln(p[0],p[1],q[0],q[1],{w:2.5})}
+  for(i=0;i<m;i++){
+    var p2=P[i],q2=P[(i+1)%n],mx=(p2[0]+q2[0])/2,my=(p2[1]+q2[1])/2,dx=q2[0]-p2[0],dy=q2[1]-p2[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+    if(closed){if((mx-cx)*nx+(my-cy)*ny<0){nx=-nx;ny=-ny}}else if(ny>0){nx=-nx;ny=-ny}
+    if(labels[i]!=null){if(closed)b+=tx(mx+nx*17,my+ny*17+5,labels[i],qm(labels[i]));else b+=tx(mx,my+5,labels[i],{halo:1,c:labels[i]==='?'?'var(--pen)':null,b:labels[i]==='?'})}
+  }
+  for(i=0;i<n;i++){var pp=P[i],vx=pp[0]-cx,vy=pp[1]-cy,vl=Math.hypot(vx,vy)||1;
+    b+=dt(pp[0],pp[1]);
+    if(closed)b+=tx(pp[0]+vx/vl*15,pp[1]+vy/vl*15+5,names[i],{b:1});
+    else b+=tx(pp[0],pp[1]+(i%2?-12:25),names[i],{b:1})}
+  return sv(360,176,b,closed?'Polygon':'Polyline');
+}
+
+/* окружность: pts [{n,a}] — точки на окружности (угол против часовой), segs [[от,до,подпись]] */
+function circFig(pts,segs,o){
+  o=o||{};var cx=180,cy=88,R=66,P={O:[cx,cy]},b='';
+  pts.forEach(function(p){P[p.n]=[cx+R*Math.cos(p.a*Math.PI/180),cy-R*Math.sin(p.a*Math.PI/180)]});
+  b+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="color-mix(in srgb,var(--ink) 6%,transparent)" stroke="currentColor" stroke-width="2"/>';
+  segs.forEach(function(s){var p=P[s[0]],q=P[s[1]];b+=ln(p[0],p[1],q[0],q[1],{w:2.5,c:'var(--pen)'})});
+  segs.forEach(function(s){
+    if(s[2]==null)return;var p=P[s[0]],q=P[s[1]],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,d=nx*(mx-cx)+ny*(my-cy);
+    if(Math.abs(d)<1){d=nx*(mx-cx)||ny*(my-cy);if(Math.abs(mx-cx)<2&&Math.abs(my-cy)<2)d=ny}
+    if(d<0){nx=-nx;ny=-ny}
+    b+=tx(mx+nx*17,my+ny*17+5,s[2],qm(s[2]));
+  });
+  b+=dt(cx,cy)+tx(cx-12,cy+19,'O',{b:1});
+  pts.forEach(function(p){var q=P[p.n];b+=dt(q[0],q[1])+tx(cx+(R+16)*Math.cos(p.a*Math.PI/180),cy-(R+16)*Math.sin(p.a*Math.PI/180)+5,p.n,{b:1})});
+  return sv(360,180,b,'Circle');
+}
+
+/* две касающиеся окружности: kind 'ext' или 'int'; d — подпись расстояния между центрами */
+function tcFig(r1v,r2v,kind,d){
+  var b='',y=88,s,c1,c2,R1,R2;
+  if(kind==='ext'){s=Math.min(160/(r1v+r2v),64/Math.max(r1v,r2v));R1=r1v*s;R2=r2v*s;c1=(360-2*(R1+R2))/2+R1;c2=c1+R1+R2}
+  else{var big=Math.max(r1v,r2v),sm=Math.min(r1v,r2v);s=64/big;R1=big*s;R2=sm*s;c1=(360-2*R1)/2+R1;c2=c1+(R1-R2)}
+  var fillc='color-mix(in srgb,var(--ink) 6%,transparent)';
+  b+='<circle cx="'+r1(c1)+'" cy="'+y+'" r="'+r1(R1)+'" fill="'+fillc+'" stroke="currentColor" stroke-width="2"/>';
+  b+='<circle cx="'+r1(c2)+'" cy="'+y+'" r="'+r1(R2)+'" fill="'+fillc+'" stroke="currentColor" stroke-width="2"/>';
+  b+=ln(c1,y,c2,y,{w:2.5,c:'var(--pen)'})+dt(c1,y)+dt(c2,y)+(kind==='int'?tx(c1-10,y+22,'O₁',{b:1,a:'end'})+tx(c2+10,y+22,'O₂',{b:1,a:'start'}):tx(c1,y+22,'O₁',{b:1})+tx(c2,y+22,'O₂',{b:1}));
+  var big2=kind==='ext'?r1v:Math.max(r1v,r2v),small2=kind==='ext'?r2v:Math.min(r1v,r2v);
+  b+=tx(c1,y-R1+18,'R = '+big2,{s:14});
+  if(kind==='int'){b+=tx(c2,y-R2-8,'r = '+small2,{s:14});b+=tx((c1+c2)/2,y+44,d,qm(d))}
+  else{b+=tx(c2,y-R2/2-2,'r = '+small2,{s:14});b+=tx((c1+c2)/2,y-10,d,qm(d))}
+  return sv(360,176,b,'Two touching circles');
+}
+
+/* лучи из точки O: rays [{d,n,ext,len,c}], arcs [{a,b,r,l,right,eq}] */
+function angFig(rays,arcs,o){
+  o=o||{};var L=o.L||150,b='',minx=0,maxx=0,miny=0,maxy=0;
+  rays.forEach(function(r){var a=r.d*Math.PI/180,l=L*(r.len||1);minx=Math.min(minx,l*Math.cos(a));maxx=Math.max(maxx,l*Math.cos(a));miny=Math.min(miny,-l*Math.sin(a));maxy=Math.max(maxy,-l*Math.sin(a));
+    if(r.ext){var l2=L*(r.len2||.55);minx=Math.min(minx,-l2*Math.cos(a));maxx=Math.max(maxx,-l2*Math.cos(a));miny=Math.min(miny,l2*Math.sin(a));maxy=Math.max(maxy,l2*Math.sin(a))}});
+  var ox=0,oy=0;
+  function pt(d,r){var a=d*Math.PI/180;return [ox+r*Math.cos(a),oy-r*Math.sin(a)]}
+  (arcs||[]).forEach(function(a){
+    if(a.right){var s=a.r||20,A=pt(a.a,s),B=pt(a.b,s),C=[A[0]+B[0]-ox,A[1]+B[1]-oy];
+      b+='<path d="M'+r1(A[0])+' '+r1(A[1])+' L'+r1(C[0])+' '+r1(C[1])+' L'+r1(B[0])+' '+r1(B[1])+'" fill="none" stroke="var(--pen)" stroke-width="2"/>';
+      if(a.l){var T=pt((a.a+a.b)/2,s+22);b+=tx(T[0],T[1]+5,a.l,qm(a.l))}
+      return}
+    var r=a.r||40,A2=pt(a.a,r),B2=pt(a.b,r),big=(a.b-a.a)>180?1:0;
+    b+='<path d="M'+r1(A2[0])+' '+r1(A2[1])+' A'+r+' '+r+' 0 '+big+' 0 '+r1(B2[0])+' '+r1(B2[1])+'" fill="none" stroke="var(--pen)" stroke-width="2.5"/>';
+    if(a.eq){var m=(a.a+a.b)/2;for(var k=0;k<a.eq;k++){var mm=m+(k-(a.eq-1)/2)*7,p1=pt(mm,r-6),p2=pt(mm,r+6);b+=ln(p1[0],p1[1],p2[0],p2[1],{w:2,c:'var(--pen)'})}}
+    if(a.l){var T2=pt((a.a+a.b)/2,r+((a.b-a.a)<45?24:17));b+=tx(T2[0],T2[1]+5,a.l,qm(a.l))}
+  });
+  rays.forEach(function(r){
+    var e=pt(r.d,L*(r.len||1));
+    if(r.ext){var e2=pt(r.d+180,L*(r.len2||.55));b+=ln(e2[0],e2[1],e[0],e[1],{w:2.5,c:r.c})}else b+=ln(ox,oy,e[0],e[1],{w:2.5,c:r.c});
+    if(r.n){var t=pt(r.d,L*(r.len||1)+15);b+=tx(t[0],t[1]+5,r.n,{b:1})}
+    if(r.n2){var t2=pt(r.d+180,L*(r.len2||.55)+15);b+=tx(t2[0],t2[1]+5,r.n2,{b:1})}
+  });
+  b+=dt(ox,oy)+tx(ox-4,oy+21,'O',{b:1,a:'end'});
+  var x0=minx-34,y0=miny-30,w=maxx-minx+68,h=maxy-miny+66;
+  return '<div class="fig"><svg viewBox="'+r1(x0)+' '+r1(y0)+' '+r1(w)+' '+r1(h)+'" width="100%" style="max-width:'+Math.round(Math.min(420,Math.max(220,w*1.15)))+'px;color:var(--ink)" role="img" aria-label="Angles" font-family="PT Serif,Georgia,serif" font-size="16">'+b+'</svg></div>';
+}
+
+/* две пересекающиеся прямые, сектора пронумерованы 1–4 против часовой стрелки */
+function crossFig(alpha){
+  var a0=18,d2=a0+alpha;
+  return angFig([{d:a0,ext:1,len:.95,len2:.95},{d:d2,ext:1,len:.95,len2:.95}],
+    [{a:a0,b:d2,r:34,l:'1'},{a:d2,b:a0+180,r:34,l:'2'},{a:a0+180,b:d2+180,r:34,l:'3'},{a:d2+180,b:a0+360,r:34,l:'4'}],
+    {L:105});
+}
+
+/* часы: стрелки на h:00 */
+function clockFig(h){
+  var cx=90,cy=90,R=72,b='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="color-mix(in srgb,var(--ink) 5%,transparent)" stroke="currentColor" stroke-width="2.5"/>',i;
+  for(i=0;i<12;i++){var a=i*Math.PI/6,x1=cx+(R-8)*Math.sin(a),y1=cy-(R-8)*Math.cos(a),x2=cx+R*Math.sin(a),y2=cy-R*Math.cos(a);b+=ln(x1,y1,x2,y2,{w:i%3?1.5:2.5})}
+  [[12,cx,cy-R+24],[3,cx+R-22,cy+5],[6,cx,cy+R-14],[9,cx-R+22,cy+5]].forEach(function(t){b+=tx(t[1],t[2],t[0],{s:15,b:1})});
+  var ha=(h%12)*Math.PI/6;
+  b+=ln(cx,cy,cx,cy-56,{w:3})+ln(cx,cy,cx+38*Math.sin(ha),cy-38*Math.cos(ha),{w:5,c:'var(--pen)'})+dt(cx,cy);
+  return sv(180,180,b,'A clock showing '+h+' o\'clock');
+}
+
+/* объёмные фигуры: cube, box, pyr */
+function solidFig(kind){
+  var b='',S=2.4;
+  function E(x1,y1,x2,y2,hid){return ln(x1,y1,x2,y2,{w:2.5,d:hid?'6 5':null})}
+  if(kind==='pyr'){
+    b+=E(40,128,150,128)+E(150,128,112,96)+E(40,128,112,96,1)+E(95,22,40,128)+E(95,22,150,128)+E(95,22,112,96);
+  }else{
+    var w=kind==='box'?100:72,h=kind==='box'?62:72,dx=34,dy=28,x=34,y=146-h;
+    b+=E(x,y,x+w,y)+E(x+w,y,x+w,y+h)+E(x+w,y+h,x,y+h)+E(x,y+h,x,y);
+    b+=E(x+dx,y-dy,x+w+dx,y-dy)+E(x+w+dx,y-dy,x+w+dx,y+h-dy)+E(x+dx,y-dy,x+dx,y+h-dy,1)+E(x+dx,y+h-dy,x+w+dx,y+h-dy,1);
+    b+=E(x,y,x+dx,y-dy)+E(x+w,y,x+w+dx,y-dy)+E(x+w,y+h,x+w+dx,y+h-dy)+E(x,y+h,x+dx,y+h-dy,1);
+  }
+  return sv(200,160,b,kind==='cube'?'Cube':kind==='box'?'Cuboid':'Triangular pyramid');
+}
+/* ================= Геометрия: помощники заданий ================= */
+function toF(v){return F(Math.round(v*100),100)}
+function Nn(v){return String(Math.round(v*100)/100)}
+function Nf(x){return x.d===1?String(x.n):Nn(x.n/x.d)}
+var UNIT={'cm':'centimetres','dm':'decimetres','m':'metres','°':'degrees','′':'minutes'};
+function GT(mod,q,val,unit,traps,steps){
+  var tr=[];(traps||[]).forEach(function(x){if(x[0]>0&&Math.abs(x[0]-val)>1e-9)tr.push(TR(toF(x[0]),x[1],x[2]||''))});
+  var t=mk(mod,q,toF(val),tr,steps);t.unit=unit||'';return t;
+}
+function ansHint(t){
+  var a=t.ans,h=a.d===1?'The answer is a whole number':'The answer is a number';
+  if(t.unit&&UNIT[t.unit])h+=' (in '+UNIT[t.unit]+', without units)';
+  h+='.';
+  if(a.d!==1)h+=' Use a decimal point, for example 4.5.';
+  return h;
+}
+function showAns(t){if(t.draw)return t.draw.text;return Nf(t.ans)+(t.unit?(t.unit==='°'||t.unit==='′'?'':' ')+t.unit:'')}
+var LET='ABCDEFGHKLMNPQRSTUVWXYZ';
+function letters(n){var s=LET.split('').slice(0,n);return s}
+function pickL(n){var a=shuffle(LET.split('')).slice(0,n);return a}
+
+/* единичный выбор для числовых заданий (тренажёр) */
+function numChoice(t){
+  if(t.choice||t.multi)return t;
+  var a=t.ans,v=a.n/a.d,vals=[a],seen={};seen[Nf(a)]=1;
+  function put(x){if(vals.length>=4||!(x>0))return;var f=toF(x);if(seen[Nf(f)])return;seen[Nf(f)]=1;vals.push(f)}
+  t.traps.forEach(function(x){put(x.v.n/x.v.d)});
+  [v+1,v-1,v*2,v/2,v+10,v-10,v+5,180-v,v+2,v-2,v+3].forEach(put);
+  var sh=shuffle(vals.map(function(f,i){return {v:f,ok:i===0}}));
+  var u=t.unit?(t.unit==='°'||t.unit==='′'?'':' ')+t.unit:'';
+  var n=Object.assign({},t);
+  n.choice={opts:sh.map(function(o){return Nf(o.v)+u}),correct:sh.findIndex(function(o){return o.ok}),vals:sh.map(function(o){return o.v})};
+  return n;
+}
+/* мультивыбор: верные и неверные утверждения темы */
+var THEORY={};
+function poolTask(id){
+  var P=THEORY[id],T=shuffle(P.T),Fl=shuffle(P.F),nT=ri(2,3),items=[];
+  T.slice(0,nT).forEach(function(s){items.push({h:s,ok:true,type:null})});
+  Fl.slice(0,5-nT).forEach(function(s){items.push({h:s[0],ok:false,type:s[1]||'Mixed up the terms'})});
+  return {mod:id,q:P.q,ans:F(0),traps:[],steps:P.steps,multi:shuffle(items),theory:true};
+}
+function nonZero(id){var t,i=0;do{t=modOf(id).gen()}while(t.ans.n===0&&++i<30);return t}
+function trainTask(id){var d=Math.random()<.3?drawGen(id):null;if(d)return d;if(THEORY[id]&&Math.random()<.4)return poolTask(id);return numChoice(nonZero(id))}
+function trainTasks(id,n){var out=[],i;for(i=0;i<n;i++){var d=(i%4===3)?drawGen(id):null;if(d){out.push(d);continue}out.push(THEORY[id]&&Math.random()<.3?poolTask(id):numChoice(nonZero(id)))}return out}
+function typedGen(id){var t,i=0;do{t=nonZero(id)}while((t.choice||t.multi||t.draw)&&++i<30);return t}
+
+/* ================= Глава 1. Начальные понятия геометрии ================= */
+
+/* g1: повторение (§1) */
+function gG1(){
+  var t=ri(0,4),a,b,P,c,s,k;
+  if(t===0){a=ri(3,12);b=ri(2,10);P=2*(a+b);
+    return GT('g1','The perimeter of a rectangle is '+P+' cm and one side is '+a+' cm. Find the adjacent side.',b,'cm',
+      [[P-a,'It has four sides, not two','The perimeter is the sum of four sides: two of '+a+' cm and two unknown ones.'],[P/2,'Found the semi-perimeter','P ÷ 2 = '+(P/2)+' is the sum of two adjacent sides, not one side.'],[P-2*a,'Didn\'t divide by 2','The two unknown sides together give '+(P-2*a)+' cm. Each one is half of that.']],
+      'P = 2 × (a + b), so a + b = '+P+' ÷ 2 = '+(P/2)+'. The other side: '+(P/2)+' − '+a+' = '+b+' cm.');}
+  if(t===1){s=ri(2,15);P=4*s;
+    return GT('g1','The perimeter of a square is '+P+' cm. Find its side.',s,'cm',
+      [[P/2,'Didn\'t divide by 4','A square has four equal sides, so divide by 4.'],[P/3,'Didn\'t divide by 4','There are four sides, not three.'],[P-s*2,'Wrong method','The side of a square is P ÷ 4.']],
+      'The sides of a square are equal and there are four: '+P+' ÷ 4 = '+s+' cm.');}
+  if(t===2){a=ri(4,12);b=ri(4,12);c=ri(Math.abs(a-b)+1,a+b-1);P=a+b+c;
+    return GT('g1','The perimeter of a triangle is '+P+' cm, two of its sides are '+a+' cm and '+b+' cm. Find the third side.',c,'cm',
+      [[P-a,'Subtracted only one side','Subtract both known sides.'],[a+b,'Added the sides','The third side is P minus the sum of the two known sides.']],
+      'Sum of the two sides: '+a+' + '+b+' = '+(a+b)+'. Third side: '+P+' − '+(a+b)+' = '+c+' cm.');}
+  if(t===3){k=pick([2,3,4,5,6,9,10,12,18]);
+    return GT('g1','A straight angle is 180°. What is '+fr(1,k)+' of a straight angle?',180/k,'°',
+      [[90/k,'Used a right angle instead of a straight angle','A straight angle is 180°, not 90°.'],[360/k,'Used a full turn','A full turn is 360°, a straight angle is 180°.']],
+      '180° ÷ '+k+' = '+(180/k)+'°.');}
+  a=ri(3,9);do{b=ri(2,8)}while(b===a);var S=a*b;
+  return GT('g1','The area of a rectangle is '+S+' cm², one side is '+a+' cm. Find the perimeter of the rectangle.',2*(a+b),'cm',
+    [[a+b,'Found the semi-perimeter','The perimeter is twice the sum of adjacent sides.'],[b,'Only found the side','Find the side first, then the perimeter.'],[S+a,'Mixed up area and perimeter','The perimeter is found from the sides, not from the area.']],
+    'The other side: '+S+' ÷ '+a+' = '+b+' cm. Perimeter: 2 × ('+a+' + '+b+') = '+(2*(a+b))+' cm.');
+}
+
+/* g2: предмет геометрии (§2) */
+function gG2(){
+  var t=ri(0,4),a,b,c,n;
+  if(t===0){
+    var SOL=[['cube',8,12,6,'cube'],['cuboid',8,12,6,'box'],['triangular pyramid',4,6,4,'pyr']],S=pick(SOL),w=ri(0,2),W=['vertices','edges','faces'],v=S[1+w];
+    var tr=[];[0,1,2].forEach(function(j){if(j!==w)tr.push([S[1+j],'Mixed up vertices, edges and faces','The '+S[0]+': '+S[1]+' vertices, '+S[2]+' edges, '+S[3]+' faces.'])});
+    return GT('g2',solidFig(S[4])+'This solid is a '+S[0]+'. Number of '+W[w]+'?',v,'',tr,
+      'Count on the diagram, including the hidden dashed edges. Vertices: '+S[1]+', edges: '+S[2]+', faces: '+S[3]+'.');}
+  if(t===1){n=ri(4,7);var nm=letters(n),lens=[];for(var i=0;i<n-1;i++)lens.push(ri(2,4));var tot=n*(n-1)/2;
+    return GT('g2',lineFig(nm,lens,[],null)+'There are '+n+' points marked on a line. How many line segments have both endpoints at these points?',tot,'',
+      [[n-1,'Counted only neighbouring points','Points that are not neighbours also make a segment, for example '+nm[0]+nm[2]+'.'],[n*(n-1),'Counted AB and BA as different','Segment AB and segment BA are the same.'],[n,'Counted the points','Count the segments, not the points.']],
+      'From the first point there are '+(n-1)+' segments, from the second another '+(n-2)+', and so on: '+Array.apply(null,Array(n-1)).map(function(_,j){return n-1-j}).join(' + ')+' = '+tot+'.');}
+  if(t===2){n=ri(4,6);var tot2=n*(n-1)/2;
+    return GT('g2','There are '+n+' points marked, no three of which are on one straight line. How many different straight lines can be drawn through pairs of these points?',tot2,'',
+      [[n*(n-1),'Counted each pair twice','Only one straight line passes through two points.'],[n,'Counted the points','There are more lines than points.'],[n-1,'Counted from one point only','From each point there are '+(n-1)+' lines, but each line is counted twice.']],
+      'Exactly one straight line passes through two points. Number of pairs: '+n+' × '+(n-1)+' ÷ 2 = '+tot2+'.');}
+  if(t===3){
+    if(Math.random()<.5){a=ri(2,9);var Sx=12*a;
+      return GT('g2','The total length of all edges of a cube is '+Sx+' cm. Find the length of one edge.',a,'cm',
+        [[Sx/6,'There are not 6 edges','A cube has 12 edges; 6 is the number of faces.'],[Sx/8,'There are not 8 edges','A cube has 12 edges; 8 is the number of vertices.'],[Sx/4,'There are not 4 edges','There are 12 edges, all equal.']],
+        'A cube has 12 equal edges: '+Sx+' ÷ 12 = '+a+' cm.');}
+    a=ri(2,7);
+    return GT('g2','Find the surface area of a cube with edge '+a+' cm (in square centimetres).',6*a*a,'cm²',
+      [[a*a,'Found the area of one face','A cube has 6 faces; you need the sum of their areas.'],[4*a*a,'Took 4 faces','A cube has six faces.'],[6*a,'Multiplied the edge by 6','The area of a face is a × a, not a.'],[a*a*a,'Found the volume','You need the area here, not the volume.']],
+      'Each face is a square with area '+a+' × '+a+' = '+(a*a)+'. There are 6 faces: 6 × '+(a*a)+' = '+(6*a*a)+'.');}
+  a=ri(2,6);b=ri(3,7);c=ri(2,8);
+  return GT('g2','The length, width and height of a cuboid are '+a+' cm, '+b+' cm and '+c+' cm. Find its surface area (in square centimetres).',2*(a*b+b*c+a*c),'cm²',
+    [[a*b+b*c+a*c,'Took only half of the faces','There are six faces: three identical pairs.'],[a*b*c,'Found the volume','You need the surface area here.']],
+    'Three pairs of identical faces: '+a+' × '+b+' = '+(a*b)+', '+b+' × '+c+' = '+(b*c)+', '+a+' × '+c+' = '+(a*c)+'. Sum: '+(a*b+b*c+a*c)+', double it: '+(2*(a*b+b*c+a*c))+'.');
+}
+
+/* g3: прямая, луч, отрезок, ломаная (§3) */
+function gG3(){
+  var t=ri(0,4),a,b,n,T,N;
+  if(t===0){a=ri(3,14);b=ri(3,14);N=pickL(3);var C=N[1];
+    if(Math.random()<.5)
+      return GT('g3',lineFig([N[0],C,N[2]],[a,b],[a+' cm',b+' cm'],'?')+'Point '+C+' lies on line segment '+N[0]+N[2]+'. '+N[0]+C+' = '+a+' cm, '+C+N[2]+' = '+b+' cm. Find '+N[0]+N[2]+'.',a+b,'cm',
+        [[Math.abs(a-b),'Subtracted instead of adding','The length of the whole segment is the sum of its parts.']],
+        N[0]+N[2]+' = '+N[0]+C+' + '+C+N[2]+' = '+a+' + '+b+' = '+(a+b)+' cm.');
+    T=a+b;
+    return GT('g3',lineFig([N[0],C,N[2]],[a,b],[a+' cm','?'],T+' cm')+'Point '+C+' lies on line segment '+N[0]+N[2]+'. '+N[0]+N[2]+' = '+T+' cm, '+N[0]+C+' = '+a+' cm. Find '+C+N[2]+'.',b,'cm',
+      [[T+a,'Added instead of subtracting','A part is shorter than the whole segment, so subtract.']],
+      C+N[2]+' = '+N[0]+N[2]+' − '+N[0]+C+' = '+T+' − '+a+' = '+b+' cm.');}
+  if(t===1){N=pickL(3);var M=N[1];
+    if(Math.random()<.5){a=ri(2,19);
+      return GT('g3',lineFig([N[0],M,N[2]],[1,1],[a+' cm',null],'?',{eq:[0,1]})+M+' is the midpoint of segment '+N[0]+N[2]+'. '+N[0]+M+' = '+a+' cm. Find '+N[0]+N[2]+'.',2*a,'cm',
+        [[a,'Didn\'t double','The midpoint splits a segment into two equal parts, so the whole is twice as long.'],[a/2,'Divided instead of multiplying','The whole segment is longer than its half.'],[a+2,'Added 2','Multiply by 2.']],
+        M+N[2]+' = '+N[0]+M+' = '+a+' cm, so '+N[0]+N[2]+' = 2 × '+a+' = '+(2*a)+' cm.');}
+    T=ri(5,40);
+    return GT('g3',lineFig([N[0],M,N[2]],[1,1],['?',null],T+' cm',{eq:[0,1]})+M+' is the midpoint of segment '+N[0]+N[2]+'. '+N[0]+N[2]+' = '+T+' cm. Find '+N[0]+M+'.',T/2,'cm',
+      [[T*2,'Multiplied instead of dividing','Half a segment is shorter than the whole.'],[T,'Took the whole segment','You only need half.']],
+      N[0]+M+' = '+N[0]+N[2]+' ÷ 2 = '+T+' ÷ 2 = '+Nn(T/2)+' cm.');}
+  if(t===2){a=2*ri(2,9);b=2*ri(2,9);N=pickL(5);
+    return GT('g3',lineFig([N[0],N[1],N[2],N[3],N[4]],[a/2,a/2,b/2,b/2],[null,null,null,null],'?',{eq:[0,1,2,3],tr:[1,3]})+'Point '+N[2]+' lies on line segment '+N[0]+N[4]+'. '+N[1]+' is the midpoint of '+N[0]+N[2]+', '+N[3]+' is the midpoint of '+N[2]+N[4]+'. '+N[0]+N[2]+' = '+a+' cm, '+N[2]+N[4]+' = '+b+' cm. Find '+N[1]+N[3]+'.',(a+b)/2,'cm',
+      [[a+b,'Didn\'t take halves','The distance between the midpoints is half of the whole segment '+N[0]+N[4]+'.'],[Math.abs(a-b)/2,'Subtracted instead of adding','The parts are next to each other, so add their lengths.']],
+      N[1]+N[2]+' = '+(a/2)+' cm, '+N[2]+N[3]+' = '+(b/2)+' cm. '+N[1]+N[3]+' = '+(a/2)+' + '+(b/2)+' = '+((a+b)/2)+' cm.');}
+  if(t===3){var sub=ri(0,2);
+    if(sub===0){n=ri(3,5);var ls=[];for(var i=0;i<n;i++)ls.push(ri(2,9));var nm=letters(n+1),sum=ls.reduce(function(x,y){return x+y},0);
+      return GT('g3',polyFig(nm,ls.map(function(x){return x+' cm'}),false)+'Find the length of the polyline '+nm.join('')+'.',sum,'cm',
+        [[sum-ls[0],'Missed one link','The length of a polyline is the sum of the lengths of all its links.'],[ls.reduce(function(x,y){return Math.max(x,y)},0),'Took the longest link','Add all the links.']],
+        'The length of a polyline is the sum of its links: '+ls.join(' + ')+' = '+sum+' cm.');}
+    if(sub===1){var q=[ri(3,9),ri(3,9),ri(3,9),ri(3,9)],nm2=letters(4),sum2=q.reduce(function(x,y){return x+y},0);
+      return GT('g3',polyFig(nm2,q.map(function(x){return x+' cm'}),true)+'Find the perimeter of quadrilateral '+nm2.join('')+'.',sum2,'cm',
+        [[sum2-q[3],'Missed a side','The perimeter is the sum of all side lengths.'],[2*(q[0]+q[1]),'Assumed the sides are equal in pairs','The sides here are all different, so add all four.']],
+        'The perimeter is the sum of all sides: '+q.join(' + ')+' = '+sum2+' cm.');}
+    a=ri(3,9);var k=ri(2,6);
+    return GT('g3','In triangle ABC side AB is '+a+' cm, side BC is '+k+' cm longer than AB, and side CA is twice as long as AB. Find the perimeter of the triangle.',a+(a+k)+2*a,'cm',
+      [[a+k+2*a,'Left out side AB','The perimeter includes all three sides, AB too.'],[a+a+k+a+2,'Misread "twice as long"','"Twice as long" means multiply by 2.']],
+      'BC = '+a+' + '+k+' = '+(a+k)+', CA = 2 × '+a+' = '+(2*a)+'. Perimeter: '+a+' + '+(a+k)+' + '+(2*a)+' = '+(4*a+k)+' cm.');}
+  n=ri(3,8);var ps=ri(0,2),nmz=letters(n);
+  if(ps===0)return GT('g3',lineFig(nmz,Array.apply(null,Array(n-1)).map(function(){return ri(2,4)}),[],null)+'Points are marked on a line. How many parts do they divide the line into?',n+1,'',
+    [[n,'Counted the points','Besides the segments between the points there are two rays at the ends.'],[n-1,'Counted only the segments','The two rays at the ends are parts of the line too.']],
+    'Between '+n+' points there are '+(n-1)+' segments, plus two rays at the ends: '+(n-1)+' + 2 = '+(n+1)+'.');
+  if(ps===1)return GT('g3','There are '+n+' points marked on a line. Of the parts they divide it into, how many are line segments (bounded at both ends)?',n-1,'',
+    [[n,'Counted the points','There is one segment fewer than there are points.'],[n+1,'Counted all the parts','Rays are not included.']],
+    'Neighbouring points form '+(n-1)+' segments.');
+  return GT('g3','A polyline has '+n+' vertices. How many links does it have?',n-1,'',
+    [[n,'As many links as vertices','An open polyline has one link fewer than it has vertices.'],[n+1,'Added 1','There is one link fewer.']],
+    'Links join neighbouring vertices: '+n+' − 1 = '+(n-1)+'.');
+}
+
+/* g4: окружность и круг (§4) */
+function gG4(){
+  var t=ri(0,4),r,x,d;
+  if(t===0){
+    if(Math.random()<.5){d=ri(3,40);
+      return GT('g4','The diameter of a circle is '+d+' cm. Find its radius.',d/2,'cm',
+        [[d*2,'Mixed up radius and diameter','The diameter is twice the radius, so the radius is half the diameter.'],[d,'Didn\'t divide','The radius is half the diameter.']],
+        'The diameter equals two radii: r = '+d+' ÷ 2 = '+Nn(d/2)+' cm.');}
+    r=ri(2,25);
+    return GT('g4','The radius of a circle is '+r+' cm. Find its diameter.',2*r,'cm',
+      [[r/2,'Mixed up radius and diameter','The diameter is twice the radius.'],[r,'Didn\'t double','A diameter is two radii.']],
+      'A diameter is made of two radii: 2 × '+r+' = '+(2*r)+' cm.');}
+  if(t===1){r=ri(3,12);x=ri(2,2*r-1);var N=pickL(2);
+    return GT('g4',circFig([{n:N[0],a:138},{n:N[1],a:42}],[['O',N[0],r+' cm'],['O',N[1],r+' cm'],[N[0],N[1],x+' cm']])+'Points '+N[0]+' and '+N[1]+' lie on a circle with centre O, the radius is '+r+' cm, chord '+N[0]+N[1]+' = '+x+' cm. Find the perimeter of triangle '+N[0]+'O'+N[1]+'.',2*r+x,'cm',
+      [[r+x,'Counted one radius','Both O'+N[0]+' and O'+N[1]+' are radii.'],[2*(r+x),'Doubled everything','Count the chord once.'],[3*r,'Assumed the chord equals the radius','The chord length is given: '+x+' cm.']],
+      'O'+N[0]+' = O'+N[1]+' = '+r+' cm, just like the radii. Perimeter: '+r+' + '+r+' + '+x+' = '+(2*r+x)+' cm.');}
+  if(t===2){var kind=pick(['ext','ext','int','int']),a,b;
+    if(kind==='ext'){a=ri(2,9);b=ri(2,9);
+      if(Math.random()<.5)return GT('g4',tcFig(a,b,'ext','?')+'Circles with centres O₁ and O₂ touch externally. Their radii are '+a+' cm and '+b+' cm. Find the distance between the centres.',a+b,'cm',
+        [[Math.abs(a-b),'Subtracted the radii','When circles touch externally the radii lie end to end on one line, so add them.'],[a*b,'Multiplied the radii','The distance between the centres is the sum of the radii.']],
+        'The point of contact lies on segment O₁O₂, so O₁O₂ = '+a+' + '+b+' = '+(a+b)+' cm.');
+      return GT('g4',tcFig(a,b,'ext',(a+b)+' cm')+'The circles touch externally, the distance between the centres is '+(a+b)+' cm and the radius of one is '+a+' cm. Find the radius of the other circle.',b,'cm',
+        [[a+b+a,'Added everything','Subtract the known radius from the distance between the centres.'],[Math.abs(b-a),'Took the difference of the radii','The radii add up.']],
+        'O₁O₂ = r₁ + r₂, so r₂ = '+(a+b)+' − '+a+' = '+b+' cm.');}
+    var R=ri(5,14);a=ri(2,R-2);
+    if(Math.random()<.5)return GT('g4',tcFig(R,a,'int','?')+'A circle of radius '+a+' cm touches a circle of radius '+R+' cm. Find the distance between the centres.',R-a,'cm',
+      [[R+a,'Added the radii','With internal contact the smaller circle is inside the larger one: the distance is the difference.'],[R,'Took the larger radius','Subtract the radius of the smaller circle.']],
+      'The centres lie on one radius of the larger circle: O₁O₂ = '+R+' − '+a+' = '+(R-a)+' cm.');
+    return GT('g4',tcFig(R,a,'int',(R-a)+' cm')+'A smaller circle touches internally a larger circle of radius '+R+' cm. The distance between the centres is '+(R-a)+' cm. Find the radius of the smaller circle.',a,'cm',
+      [[R+(R-a),'Added','The smaller radius is the larger radius minus the distance.'],[R-a,'Took the distance','The distance is not the radius.']],
+      'O₁O₂ = R − r, so r = '+R+' − '+(R-a)+' = '+a+' cm.');}
+  if(t===3){
+    if(Math.random()<.5){r=ri(2,20);
+      return GT('g4','The radius of a circle is '+r+' cm. What is the greatest possible length of a chord of this circle?',2*r,'cm',
+        [[r,'Took the radius','The longest chord is the diameter, that is, two radii.'],[4*r,'Doubled the diameter','A chord is never longer than the diameter.']],
+        'The longest chord is the diameter: 2 × '+r+' = '+(2*r)+' cm.');}
+    d=2*ri(2,15);
+    return GT('g4','The diameter of a circle is '+d+' cm. What is the radius of the circle if its longest chord is the diameter?',d/2,'cm',
+      [[d*2,'Mixed them up','The radius is half the diameter.']],'The radius is half of the longest chord: '+d+' ÷ 2 = '+(d/2)+' cm.');}
+  r=ri(3,9);var ds=[];for(var i=0;i<5;i++)ds.push(pick([r-2,r-1,r,r,r+1,r+2,r+3]));
+  var w=ri(0,2),cnt=[ds.filter(function(v){return v===r}).length,ds.filter(function(v){return v<r}).length,ds.filter(function(v){return v>r}).length],NA=['on the circle','inside the circle','outside the circle'];
+  return GT('g4','The radius of a circle is '+r+' cm. The distances from the centre to points A, B, C, D, E are '+ds.join(' cm, ')+' cm. How many of these points lie '+NA[w]+'?',cnt[w],'',
+    [[cnt[0]+cnt[1],'Included extra points','A point on the circle and a point inside it are different cases.'],[cnt[1],'Counted the wrong points','Compare each distance with the radius '+r+' cm.'],[cnt[2],'Counted the wrong points','Compare each distance with the radius '+r+' cm.'],[cnt[0],'Counted the wrong points','Compare each distance with the radius '+r+' cm.']],
+    'On the circle: the distance equals '+r+' cm; inside: less than '+r+'; outside: more than '+r+'. Points that fit: '+cnt[w]+' out of 5.');
+}
+
+/* g5: угол, виды углов (§5) */
+function gG5(){
+  var t=ri(0,4),x,y,N;
+  if(t===0){x=ri(15,80);y=ri(15,175-x);N=pickL(3);var tot=x+y,sh=ri(0,2);
+    var rays=[{d:0,n:N[0]},{d:x,n:N[1]},{d:tot,n:N[2]}];
+    if(sh===0)return GT('g5',angFig(rays,[{a:0,b:x,r:46,l:x+'°'},{a:x,b:tot,r:62,l:y+'°'},{a:0,b:tot,r:92,l:'?'}])+'Ray O'+N[1]+' is inside angle '+N[0]+'O'+N[2]+'. ∠'+N[0]+'O'+N[1]+' = '+x+'°, ∠'+N[1]+'O'+N[2]+' = '+y+'°. Find ∠'+N[0]+'O'+N[2]+'.',tot,'°',
+      [[Math.abs(x-y),'Subtracted instead of adding','An angle made of two angles equals their sum.'],[180-tot,'Found the adjacent angle','You need angle '+N[0]+'O'+N[2]+'itself, not its adjacent angle.']],
+      '∠'+N[0]+'O'+N[2]+' = ∠'+N[0]+'O'+N[1]+' + ∠'+N[1]+'O'+N[2]+' = '+x+'° + '+y+'° = '+tot+'°.');
+    return GT('g5',angFig(rays,[{a:0,b:x,r:46,l:x+'°'},{a:x,b:tot,r:62,l:'?'},{a:0,b:tot,r:92,l:tot+'°'}])+'Ray O'+N[1]+' is inside angle '+N[0]+'O'+N[2]+'. ∠'+N[0]+'O'+N[2]+' = '+tot+'°, ∠'+N[0]+'O'+N[1]+' = '+x+'°. Find ∠'+N[1]+'O'+N[2]+'.',y,'°',
+      [[tot+x,'Added instead of subtracting','A part is smaller than the whole angle, so subtract.'],[180-y,'Found the adjacent angle','You need the angle itself, not its adjacent angle.']],
+      '∠'+N[1]+'O'+N[2]+' = ∠'+N[0]+'O'+N[2]+' − ∠'+N[0]+'O'+N[1]+' = '+tot+'° − '+x+'° = '+y+'°.');}
+  if(t===1){x=ri(10,85);N=pickL(3);
+    var rs=[{d:0,n:N[0]},{d:x,n:N[1]},{d:2*x,n:N[2]}];
+    if(Math.random()<.5)return GT('g5',angFig(rs,[{a:0,b:x,r:50,eq:1},{a:x,b:2*x,r:50,eq:1,l:null},{a:0,b:x,r:50,l:x+'°'},{a:0,b:2*x,r:90,l:'?'}])+'Ray O'+N[1]+' is the bisector of angle '+N[0]+'O'+N[2]+'. ∠'+N[0]+'O'+N[1]+' = '+x+'°. Find ∠'+N[0]+'O'+N[2]+'.',2*x,'°',
+      [[x,'Didn\'t double','A bisector cuts an angle in half, so the whole angle is twice as big.'],[180-2*x,'Found the adjacent angle','You need angle '+N[0]+'O'+N[2]+'.']],
+      'A bisector divides an angle into two equal angles: ∠'+N[0]+'O'+N[2]+' = 2 × '+x+'° = '+(2*x)+'°.');
+    return GT('g5',angFig(rs,[{a:0,b:x,r:50,eq:1},{a:x,b:2*x,r:50,eq:1},{a:0,b:2*x,r:90,l:2*x+'°'}])+'Ray O'+N[1]+' is the bisector of angle '+N[0]+'O'+N[2]+', which equals '+(2*x)+'°. Find ∠'+N[0]+'O'+N[1]+'.',x,'°',
+      [[2*x,'Didn\'t divide','A bisector divides an angle into two equal parts.'],[90-x,'Found the complement','You need half of the angle, not its complement.']],
+      '∠'+N[0]+'O'+N[1]+' = '+(2*x)+'° ÷ 2 = '+x+'°.');}
+  if(t===2){var sb=ri(0,2);
+    if(sb===0){x=ri(1,8);y=ri(5,55);
+      return GT('g5','Write the angle '+x+'° '+y+'′ in minutes.',60*x+y,'′',
+        [[x+y,'Didn\'t convert degrees to minutes','There are 60 minutes in a degree: '+x+'° = '+(60*x)+'′.'],[60*x,'Forgot the minutes','To '+(60*x)+'′ you must also add '+y+'′.']],
+        '1° = 60′, so '+x+'° = '+(60*x)+'′. Total: '+(60*x)+' + '+y+' = '+(60*x+y)+'′.');}
+    if(sb===1){x=ri(2,9);
+      return GT('g5','How many degrees are there in the angle '+(60*x)+'′?',x,'°',
+        [[60*x*60,'Multiplied instead of dividing','To convert minutes to degrees, divide by 60.'],[x*10,'Calculated wrongly','There are 60 minutes in a degree.']],
+        (60*x)+' ÷ 60 = '+x+'°.');}
+    x=ri(1,8);
+    return GT('g5','How many minutes are there in the angle '+x+'°?',60*x,'′',
+      [[x,'Didn\'t convert','1° contains 60′.'],[100*x,'Counted in hundreds','There are 60 minutes in a degree, not 100.']],
+      x+' × 60 = '+(60*x)+'′.');}
+  if(t===3){var hh=ri(1,11),ang=30*hh<=180?30*hh:360-30*hh;
+    return GT('g5',clockFig(hh)+'The clock shows '+hh+':00. What is the smaller angle between the hour hand and the minute hand?',ang,'°',
+      [[30*hh,'Didn\'t check which angle is smaller','Find the smaller of the two angles: if you get more than 180°, subtract from 360°.'],[hh*12,'Calculated wrongly','The angle between neighbouring numbers on a clock face is 30°.'],[360-ang,'Took the larger angle','You need the smaller of the two angles.']],
+      'A clock face is 360°, between neighbouring numbers 360° ÷ 12 = 30°. The minute hand is at 12, the hour hand at '+hh+': '+hh+' × 30° = '+(30*hh)+'°.'+(30*hh>180?' Smaller angle: 360° − '+(30*hh)+'° = '+ang+'°.':''));}
+  var L=[],kinds=[0,0,0,0,0,0];for(var i=0;i<6;i++){var v=pick([ri(10,89),ri(10,89),ri(91,175),ri(91,175),90,180]);L.push(v)}
+  var KW=[['acute angles',function(v){return v<90},'an acute angle is less than 90°'],['obtuse angles',function(v){return v>90&&v<180},'an obtuse angle is more than 90° but less than 180°'],['right angles',function(v){return v===90},'a right angle is 90°'],['straight angles',function(v){return v===180},'a straight angle is 180°']],kw=pick(KW),cnt=L.filter(kw[1]).length;
+  var other=KW.filter(function(k){return k!==kw});
+  return GT('g5','Angles: '+L.map(function(v){return v+'°'}).join(', ')+'. How many of them are '+kw[0]+'?',cnt,'',
+    [[L.filter(function(v){return v<=90}).length,'Included right angles','An acute angle is strictly less than 90°.'],[L.filter(function(v){return v>=90}).length,'Included extra angles','Check the limits: '+kw[2]+'.'],[cnt+1,'Miscounted','Check each angle: '+kw[2]+'.']],
+    'Check each angle: '+kw[2]+'. Points that fit: '+cnt+' out of 6.');
+}
+
+/* g6: смежные и вертикальные углы (§6) */
+function gG6(){
+  var t=ri(0,6),a,b,x,N;
+  if(t===0){a=pick([ri(20,80),ri(100,160)]);N=pickL(3);
+    return GT('g6',angFig([{d:0,n:N[0]},{d:180,n:N[2]},{d:a,n:N[1]}],[{a:0,b:a,r:46,l:a+'°'},{a:a,b:180,r:46,l:'?'}])+'Rays O'+N[0]+' and O'+N[2]+' are opposite rays, ∠'+N[0]+'O'+N[1]+' = '+a+'°. Find ∠'+N[1]+'O'+N[2]+'.',180-a,'°',
+      [[90-Math.abs(90-a)*0-a>0?90-a:-1,'Made it up to 90°','Adjacent angles add up to 180°, not 90°.'],[a,'Assumed adjacent angles are equal','Vertically opposite angles are equal. Adjacent angles on a straight line add up to 180°.'],[360-a,'Made it up to 360°','Adjacent angles add up to 180°.']],
+      'Adjacent angles add up to 180°: ∠'+N[1]+'O'+N[2]+' = 180° − '+a+'° = '+(180-a)+'°.');}
+  if(t===1){var PR=pick([[1,2],[1,3],[1,4],[2,3],[1,5],[4,5],[2,7],[3,7],[5,7],[7,8]]),s=180/(PR[0]+PR[1]),big=Math.random()<.5;
+    return GT('g6','The sizes of two adjacent angles are in the ratio '+PR[0]+' : '+PR[1]+'. Find the '+(big?'larger':'smaller')+' angle.',(big?PR[1]:PR[0])*s,'°',
+      [[(big?PR[0]:PR[1])*s,'Found the other angle','Check which angle the question asks for.'],[s,'Found one part','One part is '+s+'°, but the angle has several parts.']],
+      'Total parts: '+(PR[0]+PR[1])+', and they make 180°. One part: '+(180/(PR[0]+PR[1]))+'°. Angle: '+(big?PR[1]:PR[0])+' × '+s+'° = '+((big?PR[1]:PR[0])*s)+'°.');}
+  if(t===2){x=2*ri(2,40);var bg=Math.random()<.5;
+    return GT('g6','One of two adjacent angles is '+x+'° bigger than the other. Find the '+(bg?'larger':'smaller')+' angle.',bg?(180+x)/2:(180-x)/2,'°',
+      [[bg?(180-x)/2:(180+x)/2,'Found the other angle','Check which angle the question asks for.'],[180-x,'Subtracted the difference from 180°','The angles add up to 180°; if their difference is '+x+'°, the angles are half the sum plus and minus half the difference.'],[x,'Took the difference','The difference is given; you need to find the angle.']],
+      'Larger angle = (180° + '+x+'°) ÷ 2 = '+((180+x)/2)+'°, smaller = (180° − '+x+'°) ÷ 2 = '+((180-x)/2)+'°.');}
+  if(t===3){a=pick([ri(20,80),ri(100,160)]);var k=ri(2,4),Q=[2,3,4][k-2]*0+k;
+    return GT('g6',crossFig(a)+'Two straight lines intersect. ∠1 = '+a+'°. Find ∠'+k+'.',k===3?a:180-a,'°',
+      [[k===3?180-a:a,'Mixed up vertically opposite and adjacent angles','Vertically opposite angles are equal; adjacent angles add up to 180°.'],[360-a,'Made it up to 360°','Adjacent angles add up to 180°.']],
+      k===3?'∠3 is vertically opposite ∠1, and such angles are equal: ∠3 = '+a+'°.':'∠'+k+' is adjacent to ∠1, so ∠'+k+' = 180° − '+a+'° = '+(180-a)+'°.');}
+  if(t===4){a=ri(20,80);var S=2*a;
+    return GT('g6','The sum of two vertically opposite angles is '+S+'°. Find the angle adjacent to one of them.',180-a,'°',
+      [[a,'Found the vertically opposite angle itself','Each of the vertically opposite angles is '+a+'°, but you need the angle adjacent to it.'],[180-S,'Subtracted the whole sum','Vertically opposite angles are equal, so each is half the sum.'],[S,'Took the sum','You need the adjacent angle.']],
+      'Vertically opposite angles are equal, each is '+S+'° ÷ 2 = '+a+'°. Adjacent angle: 180° − '+a+'° = '+(180-a)+'°.');}
+  if(t===5){a=pick([ri(20,80),ri(100,160)]);
+    return GT('g6','Two straight lines intersect and one of the angles formed is '+a+'°. Find the sum of the other three angles.',360-a,'°',
+      [[180-a,'Took one adjacent angle','You need the sum of three angles: all four make 360°.'],[2*(180-a)+a,'Counted the wrong angles','One angle is '+a+'°, the one vertically opposite is also '+a+'°.'],[180+a,'Added wrongly','The four angles together make a full turn of 360°.']],
+      'All four angles add up to 360°. The other three: 360° − '+a+'° = '+(360-a)+'°.');}
+  a=pick([ri(20,80),ri(100,160)]);
+  return GT('g6','The bisectors are drawn for two adjacent angles of '+a+'° and '+(180-a)+'°. Find the angle between these bisectors.',90,'°',
+    [[a/2,'Found half of one angle','The angle between the bisectors is the sum of the halves of the adjacent angles.'],[180,'Took the sum of the adjacent angles','The halves of adjacent angles add up to 90°.']],
+    'Angle between the bisectors: '+Nn(a/2)+'° + '+Nn((180-a)/2)+'° = 90°. The result is the same for any adjacent angles.');
+}
+
+/* g7: перпендикулярные прямые (§7) */
+function gG7(){
+  var t=ri(0,4),x,N;
+  if(t===0){x=ri(10,80);N=pickL(3);
+    return GT('g7',angFig([{d:0,n:N[0]},{d:90,n:N[1]},{d:x,n:N[2],len:.95}],[{a:0,b:90,r:20,right:1},{a:0,b:x,r:50,l:x+'°'},{a:x,b:90,r:50,l:'?'}])+'Lines O'+N[0]+' and O'+N[1]+' are perpendicular, ray O'+N[2]+' is inside angle '+N[0]+'O'+N[1]+'. ∠'+N[0]+'O'+N[2]+' = '+x+'°. Find ∠'+N[2]+'O'+N[1]+'.',90-x,'°',
+      [[180-x,'Made it up to 180°','Angle '+N[0]+'O'+N[1]+' is a right angle, 90°, not a straight angle.'],[x,'Assumed the angles are equal','They would be equal only for a bisector.'],[90+x,'Added','Subtract the known part from the right angle.']],
+      '∠'+N[0]+'O'+N[1]+' = 90°, it is made of two angles: ∠'+N[2]+'O'+N[1]+' = 90° − '+x+'° = '+(90-x)+'°.');}
+  if(t===1){
+    if(Math.random()<.5)return GT('g7','Two straight lines intersect and one of the four angles is a right angle. How many right angles are there altogether?',4,'',
+      [[1,'Thought there is only one right angle','The angle adjacent to a right angle is 180° − 90° = 90°, and the vertically opposite one is 90° too.'],[2,'Didn\'t count them all','All four angles are 90°.']],
+      'Adjacent to the right angle: 180° − 90° = 90°. Vertically opposite angles are equal. So all four angles are right angles.');
+    return GT('g7','Two straight lines intersect at right angles. Find the sum of three of the four angles.',270,'°',
+      [[180,'Took two angles','You need three angles of 90°.'],[360,'Took all four','One angle is not counted.']],
+      'All four angles are 90°. Three angles: 3 × 90° = 270°.');}
+  if(t===2){var PR=pick([[1,2],[2,3],[1,5],[2,7],[4,5],[1,4]]),s=90/(PR[0]+PR[1]),bg=Math.random()<.5;
+    return GT('g7','A ray splits a right angle into two angles in the ratio '+PR[0]+' : '+PR[1]+'. Find the '+(bg?'larger':'smaller')+' of them.',(bg?PR[1]:PR[0])*s,'°',
+      [[(bg?PR[0]:PR[1])*s,'Found the other angle','Check which angle the question asks for.'],[(bg?PR[1]:PR[0])*(180/(PR[0]+PR[1])),'Used 180° instead of 90°','A right angle is 90°.'],[s,'Found one part','The angle has several parts.']],
+      'A right angle is 90°, number of parts: '+(PR[0]+PR[1])+'. One part: '+s+'°. The angle you need: '+(bg?PR[1]:PR[0])+' × '+s+'° = '+((bg?PR[1]:PR[0])*s)+'°.');}
+  if(t===3){
+    if(Math.random()<.5)return GT('g7','Ray OC is the bisector of right angle AOB. Find ∠AOC.',45,'°',
+      [[90,'Took the whole angle','A bisector cuts an angle in half.'],[30,'Took a third','A bisector divides an angle into two equal parts.']],'A right angle is 90°, the bisector halves it: 90° ÷ 2 = 45°.');
+    return GT('g7','Ray OC is the bisector of right angle AOB, ray OD is the extension of ray OA beyond point O. Find ∠COD.',135,'°',
+      [[45,'Found ∠AOC','∠COD is adjacent to ∠AOC: they add up to 180°.'],[90,'Took the right angle','You need angle COD, which is adjacent to angle AOC.']],'∠AOC = 90° ÷ 2 = 45°. Angles AOC and COD are adjacent: ∠COD = 180° − 45° = 135°.');}
+  x=ri(15,75);N=pickL(3);var w=ri(0,2);
+  var rs=[{d:0,n:N[0],ext:1,n2:N[0]+'′'},{d:90,n:N[1],ext:1,n2:N[1]+'′'},{d:x,n:N[2],len:.95}],q,ans,exp,arcs=[{a:0,b:90,r:20,right:1},{a:0,b:x,r:46,l:x+'°'}];
+  if(w===0){arcs.push({a:x,b:90,r:46,l:'?'});ans=90-x;exp='The angle between the ray and the line '+N[0]+N[0]+'′, and perpendicular to it: '+x+'° + ∠ = 90°. ∠ = 90° − '+x+'° = '+(90-x)+'°.';q='Find the angle between ray O'+N[2]+' and ray O'+N[1]+'.'}
+  else if(w===1){arcs.push({a:x,b:180,r:46,l:'?'});ans=180-x;exp='Rays O'+N[0]+' and O'+N[0]+'′ are opposite rays, so the angles are adjacent: 180° − '+x+'° = '+(180-x)+'°.';q='Find the angle between ray O'+N[2]+' and ray O'+N[0]+'′.'}
+  else{arcs.push({a:270,b:360+x,r:46,l:'?'});ans=90+x;exp='The angle between ray O'+N[2]+' and ray O'+N[1]+'′ is made of the right angle 90° and angle '+x+'°: '+(90+x)+'°.';q='Find the angle between ray O'+N[2]+' and ray O'+N[1]+'′.'}
+  return GT('g7',angFig(rs,arcs,{})+'Lines '+N[0]+N[0]+'′ and '+N[1]+N[1]+'′ are perpendicular and intersect at point O. ∠'+N[0]+'O'+N[2]+' = '+x+'°. '+q,ans,'°',
+    [[90-x,'Took the angle to the perpendicular','Check which rays the angle is between.'],[180-x,'Took the adjacent angle','Check which rays the angle is between.'],[90+x,'Added to the right angle','Check which rays the angle is between.'],[x,'Took the given angle','You need a different angle.']],exp);
+}
+/* ================= «Построй сам»: рисование пером или мышью на клетчатом поле ================= */
+var GC={M:30,C:60,COLS:15,ROWS:10};
+function dkey(p){return p.i+','+p.j}
+function dsame(a,b){return a.i===b.i&&a.j===b.j}
+function dlen(a,b){return Math.hypot(a.i-b.i,a.j-b.j)}
+function dang(o,a,b){var ux=a.i-o.i,uy=a.j-o.j,vx=b.i-o.i,vy=b.j-o.j;return Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)))))*180/Math.PI}
+function dnear(x,y){return Math.abs(x-y)<1e-6}
+function dfmt(x){return Nn(Math.round(x*100)/100)}
+function dgraph(segs){var deg={},pts={},adj={};segs.forEach(function(s){s.forEach(function(p){var q=dkey(p);deg[q]=(deg[q]||0)+1;pts[q]=p});var a=dkey(s[0]),b=dkey(s[1]);(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});return {deg:deg,pts:pts,adj:adj}}
+function dpath(segs){
+  if(!segs.length)return null;var g=dgraph(segs),ks=Object.keys(g.deg),ends=ks.filter(function(k){return g.deg[k]===1});
+  if(ks.some(function(k){return g.deg[k]>2})||ends.length!==2)return null;
+  var order=[ends[0]],prev=null,cur=ends[0];
+  while(true){var nx=g.adj[cur].filter(function(k){return k!==prev})[0];if(nx===undefined)break;order.push(nx);prev=cur;cur=nx;if(order.length>segs.length+1)return null}
+  return order.length===segs.length+1?order.map(function(k){return g.pts[k]}):null;
+}
+function dcycle(segs,n){
+  if(segs.length!==n)return null;var g=dgraph(segs),ks=Object.keys(g.deg);
+  if(ks.length!==n||ks.some(function(k){return g.deg[k]!==2}))return null;
+  var order=[ks[0]],prev=null,cur=ks[0];
+  for(var i=1;i<n;i++){var nx=g.adj[cur].filter(function(k){return k!==prev})[0];if(nx===undefined||order.indexOf(nx)>=0)return null;order.push(nx);prev=cur;cur=nx}
+  return order.map(function(k){return g.pts[k]});
+}
+function DT(mod,q,pre,sol,check,steps,text,type){
+  return {mod:mod,q:q,ans:F(0),traps:[],steps:steps,draw:{pre:pre||{segs:[],pts:[]},sol:sol||[],check:check,text:text,type:type||'Incorrect construction'}};
+}
+function N_(i,j){return {i:i,j:j}}
+
+function drawG1(){
+  var w=ri(2,7),h=ri(2,5);
+  return DT('g1','Draw a rectangle with sides '+w+' and '+h+' squares (one square side is 1 cm). Draw line segments from grid point to grid point.',null,
+    [[N_(3,3),N_(3+w,3)],[N_(3+w,3),N_(3+w,3+h)],[N_(3+w,3+h),N_(3,3+h)],[N_(3,3+h),N_(3,3)]],
+    function(segs){
+      var P=dcycle(segs,4);if(!P)return 'You need a closed shape of four segments joined end to end.';
+      var sd=[dlen(P[0],P[1]),dlen(P[1],P[2]),dlen(P[2],P[3]),dlen(P[3],P[0])];
+      for(var k=0;k<4;k++)if(Math.abs(dang(P[k],P[(k+3)%4],P[(k+1)%4])-90)>.6)return 'All the angles of a rectangle must be right angles.';
+      var got=[sd[0],sd[1]].sort(),want=[w,h].sort(function(a,b){return a-b});got=[sd[0],sd[1]].sort(function(a,b){return a-b});
+      if(!dnear(got[0],want[0])||!dnear(got[1],want[1]))return 'Your rectangle has sides '+dfmt(sd[0])+' and '+dfmt(sd[1])+' squares, but you need '+w+' and '+h+'.';
+      return true},
+    'You need two pairs of equal sides and four right angles: '+w+' squares and '+h+' squares.','rectangle '+w+' × '+h,'Incorrect construction');
+}
+function drawG3(){
+  if(Math.random()<.55){var n=pick([2,3,4,5,6,7,8,9]);
+    return DT('g3','Draw a line segment of length '+n+' squares (one square side is 1 cm).',null,[[N_(3,4),N_(3+n,4)]],
+      function(segs){
+        if(segs.length!==1)return 'You need exactly one segment.';
+        var L=dlen(segs[0][0],segs[0][1]);
+        return dnear(L,n)?true:'Your segment has length '+dfmt(L)+' squares, but you need '+n+'.'},
+      'A segment along a grid line: count the squares from one grid point to the other.','a segment of length '+n,'Wrong segment length');}
+  var a=ri(2,5),b=ri(2,5),c=ri(2,5);
+  return DT('g3','Draw a polyline of three links with lengths '+a+', '+b+' and '+c+' squares (in any order, links joined end to end).',null,
+    [[N_(2,6),N_(2+a,6)],[N_(2+a,6),N_(2+a,6-b)],[N_(2+a,6-b),N_(2+a+c,6-b)]],
+    function(segs){
+      var P=dpath(segs);if(!P||P.length!==4)return 'You need a polyline of three links joined end to end in a chain.';
+      var got=[dlen(P[0],P[1]),dlen(P[1],P[2]),dlen(P[2],P[3])].sort(function(x,y){return x-y}),want=[a,b,c].sort(function(x,y){return x-y});
+      for(var i=0;i<3;i++)if(!dnear(got[i],want[i]))return 'Your link lengths: '+got.map(dfmt).join(', ')+' squares, but you need '+want.join(', ')+'.';
+      return true},
+    'The length of a polyline is the sum of its links. Links: '+a+', '+b+', '+c+'.','polyline with links '+a+', '+b+', '+c,'Incorrect construction');
+}
+function drawG5(){
+  var deg=pick([45,90,135]),O=N_(5,6),sol=[[O,N_(10,6)],[O,deg===45?N_(8,3):deg===90?N_(5,2):N_(2,3)]];
+  return DT('g5','Draw an angle equal to '+deg+'°. The vertex and sides go along grid lines or diagonals of squares.',null,sol,
+    function(segs){
+      if(segs.length!==2)return 'You need two segments: the two sides of the angle.';
+      var s0=segs[0],s1=segs[1],O2=null,A,B;
+      s0.forEach(function(p,x){s1.forEach(function(q,y){if(dsame(p,q)){O2=p;A=s0[1-x];B=s1[1-y]}})});
+      if(!O2)return 'The sides of an angle must start at one point.';
+      var ang=dang(O2,A,B);
+      return Math.abs(ang-deg)<.6?true:'Your angle is '+Math.round(ang)+'°, but you need '+deg+'°.'},
+    'The diagonal of a square makes 45° with its side, two sides of a square make 90°, and a diagonal with the extension of a side makes 135°.','angle '+deg+'°','Wrong angle size');
+}
+function drawG6(){
+  var O=N_(7,5),A=N_(11,5),vecs=[[3,3],[-3,3],[-2,4],[2,4],[-4,2],[3,-3],[-3,-3]],v=pick(vecs),B=N_(7+v[0],5-v[1]),vert=Math.random()<.4;
+  var pre={segs:[[O,A],[O,B]],pts:[{n:'O',p:O},{n:'A',p:A},{n:'B',p:B}]},ea=N_(7-4,5);
+  var eb=N_(7-v[0],5+v[1]);
+  var sol=[[O,ea]];if(vert)sol.push([O,eb]);
+  return DT('g6',vert?'Draw the angle vertically opposite angle AOB: extend both rays, OA and OB, beyond point O.':'Draw the angle adjacent to angle AOB: extend ray OA beyond point O.',pre,sol,
+    function(segs){
+      function has(dx,dy){return segs.some(function(s){var o=null,p=null;if(dsame(s[0],O)){p=s[1]}else if(dsame(s[1],O)){p=s[0]}else return false;var wx=p.i-O.i,wy=p.j-O.j;return dnear(wx*dy-wy*dx,0)&&(wx*dx+wy*dy)>0})}
+      var a=[A.i-O.i,A.j-O.j],b=[B.i-O.i,B.j-O.j];
+      if(!has(-a[0],-a[1]))return 'You need a ray from point O continuing ray OA backwards, on the same straight line.';
+      if(vert&&!has(-b[0],-b[1]))return 'You also need to extend ray OB beyond point O on the same straight line.';
+      return segs.length===(vert?2:1)?true:'Extra segments: you only need '+(vert?'the two extensions':'one extension')+'.'},
+    vert?'The sides of the vertically opposite angle are the extensions of the sides of the given angle beyond the vertex.':'The adjacent angle shares side OB, and its other side together with OA forms a straight line.',vert?'extensions of rays OA and OB':'extension of ray OA','Incorrect construction');
+}
+function drawG7(){
+  var A=N_(6,5),b=pick([[4,0],[0,-4],[3,-3],[-3,-3],[4,-2],[2,-4]]),B=N_(6+b[0],5+b[1]),pre={segs:[[A,B]],pts:[{n:'A',p:A},{n:'B',p:B}]},Q=N_(6-b[1],5+b[0]);
+  return DT('g7','Through point A draw a segment perpendicular to segment AB. Draw from grid point to grid point.',pre,[[A,Q]],
+    function(segs){
+      if(segs.length!==1)return 'You need one segment starting at point A.';
+      var s=segs[0],E=dsame(s[0],A)?s[1]:dsame(s[1],A)?s[0]:null;
+      if(!E)return 'The perpendicular must start at point A.';
+      var ang=dang(A,B,E);
+      return Math.abs(ang-90)<.6?true:'The angle between your segment and AB is '+Math.round(ang)+'°, but you need a right angle of 90°.'},
+    'A perpendicular makes a right angle of 90° with the segment. If AB goes a squares right and b down, the perpendicular goes b squares left and a squares down.','perpendicular to AB at point A','Not a right angle');
+}
+var DRAWERS={g1:drawG1,g3:drawG3,g5:drawG5,g6:drawG6,g7:drawG7};
+function drawGen(id){return DRAWERS[id]?DRAWERS[id]():null}
+
+function drawHTML(t){
+  return '<div class="fig"><canvas id="board" width="960" height="660" aria-label="Squared grid for drawing"></canvas></div>'+
+    '<div class="row"><button class="btn sm" id="dund" type="button">Undo segment</button><button class="btn sm" id="dclr" type="button">Clear</button><span class="note">Draw with a pen or mouse from grid point to grid point. Drawing the same segment again removes it.</span></div>';
+}
+function judgeDraw(t){
+  var r=st.run,res=t.draw.check(r.segs||[]);
+  return res===true?{res:'ok'}:{res:'wrong',type:t.draw.type,msg:res};
+}
+function bindDraw(t){
+  var r=st.run,cv=document.getElementById('board');if(!cv)return;
+  var cx=cv.getContext('2d'),G=GC,locked=r.phase==='fb',drag=null,hover=null;r.segs=r.segs||[];
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+  function px(n){return {x:G.M+n.i*G.C,y:G.M+n.j*G.C}}
+  function snap(e){var b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*cv.width/b.width,y=(e.clientY-b.top)*cv.height/b.height;
+    return {i:Math.max(0,Math.min(G.COLS,Math.round((x-G.M)/G.C))),j:Math.max(0,Math.min(G.ROWS,Math.round((y-G.M)/G.C)))}}
+  function seg(a,b,col,w,dash){var p=px(a),q=px(b);cx.strokeStyle=col;cx.lineWidth=w;cx.lineCap='round';cx.setLineDash(dash||[]);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke();cx.setLineDash([])}
+  function paint(){
+    var W=cv.width,H=cv.height,ink=css('--ink'),pen=css('--pen'),ok=css('--ok');
+    cx.fillStyle=css('--paper');cx.fillRect(0,0,W,H);cx.strokeStyle=css('--grid');cx.lineWidth=1.5;
+    for(var i=0;i<=G.COLS;i++){cx.beginPath();cx.moveTo(G.M+i*G.C,G.M);cx.lineTo(G.M+i*G.C,G.M+G.ROWS*G.C);cx.stroke()}
+    for(var j=0;j<=G.ROWS;j++){cx.beginPath();cx.moveTo(G.M,G.M+j*G.C);cx.lineTo(G.M+G.COLS*G.C,G.M+j*G.C);cx.stroke()}
+    cx.fillStyle=css('--soft')||ink;
+    for(i=0;i<=G.COLS;i++)for(j=0;j<=G.ROWS;j++){cx.beginPath();cx.arc(G.M+i*G.C,G.M+j*G.C,3,0,6.283);cx.fill()}
+    t.draw.pre.segs.forEach(function(s){seg(s[0],s[1],ink,5)});
+    cx.fillStyle=ink;cx.font='700 26px "PT Serif",Georgia,serif';cx.textAlign='center';
+    t.draw.pre.pts.forEach(function(q){var p=px(q.p);cx.beginPath();cx.arc(p.x,p.y,7,0,6.283);cx.fill();cx.fillText(q.n,p.x+(q.n==='O'?-18:16),p.y+(q.n==='O'?24:-12))});
+    var good=locked&&r.fb&&r.fb.res==='ok';
+    if(locked&&!good)t.draw.sol.forEach(function(s){seg(s[0],s[1],ok,5,[12,9])});
+    var col=good?ok:pen;
+    r.segs.forEach(function(s){seg(s[0],s[1],col,5)});
+    cx.fillStyle=col;r.segs.forEach(function(s){s.forEach(function(n){var p=px(n);cx.beginPath();cx.arc(p.x,p.y,8,0,6.283);cx.fill()})});
+    if(drag)seg(drag.a,drag.b,pen,3,[10,8]);else if(hover&&!locked){var h=px(hover);cx.strokeStyle=pen;cx.lineWidth=2;cx.beginPath();cx.arc(h.x,h.y,12,0,6.283);cx.stroke()}
+  }
+  paint();
+  var und=document.getElementById('dund'),clr=document.getElementById('dclr');
+  if(locked){if(und)und.disabled=true;if(clr)clr.disabled=true;return}
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={a:snap(e),b:snap(e)};paint()});
+  cv.addEventListener('pointermove',function(e){e.preventDefault();hover=snap(e);if(drag)drag.b=hover;paint()});
+  cv.addEventListener('pointerup',function(e){if(!drag)return;var b=snap(e),a=drag.a;drag=null;
+    if(!dsame(a,b)){var k=-1;r.segs.forEach(function(s,n){if((dsame(s[0],a)&&dsame(s[1],b))||(dsame(s[0],b)&&dsame(s[1],a)))k=n});if(k>=0)r.segs.splice(k,1);else r.segs.push([a,b]);var old=app.querySelector('.fb');if(old)old.remove()}
+    paint()});
+  cv.addEventListener('pointercancel',function(){drag=null;paint()});
+  cv.addEventListener('pointerleave',function(){hover=null;paint()});
+  und.onclick=function(){r.segs.pop();paint()};clr.onclick=function(){r.segs=[];paint()};
+}
+/* ================= Главы 2 и 3: чертежи ================= */
+/* треугольник: kind 'sc'|'iso'|'right'; sides — подписи сторон AB, BC, CA; ang — подписи углов в вершинах;
+   ticks — [[номер стороны, число штрихов]]; extra {v,t:'median'|'height'|'bis',n}; fan — число отрезков из вершины B к стороне AC; right — вершина с прямым углом */
+function triFig(o){
+  var P=o.P||{iso:[[60,150],[180,36],[300,150]],sc:[[50,150],[215,38],[315,150]],right:[[50,38],[50,150],[250,150]]}[o.kind||'sc'],N=o.names||['A','B','C'],b='',i,cx=(P[0][0]+P[1][0]+P[2][0])/3,cy=(P[0][1]+P[1][1]+P[2][1])/3;
+  function mid(p,q,t){t=t==null?.5:t;return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]}
+  function tick(p,q,n){var m=mid(p,q),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,ux=dx/L,uy=dy/L,k;for(k=0;k<n;k++){var s=(k-(n-1)/2)*7;b+=ln(m[0]+ux*s-nx*7,m[1]+uy*s-ny*7,m[0]+ux*s+nx*7,m[1]+uy*s+ny*7,{w:2,c:'var(--pen)'})}}
+  for(i=0;i<3;i++){var p=P[i],q=P[(i+1)%3];b+=ln(p[0],p[1],q[0],q[1],{w:2.5})}
+  if(o.fan){var B=P[1],A=P[0],C=P[2];for(i=1;i<=o.fan;i++){var f=mid(A,C,i/(o.fan+1));b+=ln(B[0],B[1],f[0],f[1],{w:2.5,c:'var(--pen)'})}}
+  if(o.extra){var v=o.extra.v,pv=P[v],a=P[(v+1)%3],c=P[(v+2)%3],foot,dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy;
+    if(o.extra.t==='median')foot=mid(a,c);
+    else if(o.extra.t==='height'){var tt=((pv[0]-a[0])*dx+(pv[1]-a[1])*dy)/L2;foot=mid(a,c,tt)}
+    else{var la=Math.hypot(pv[0]-a[0],pv[1]-a[1]),lc=Math.hypot(pv[0]-c[0],pv[1]-c[1]);foot=mid(a,c,la/(la+lc))}
+    b+=ln(pv[0],pv[1],foot[0],foot[1],{w:2.5,c:'var(--pen)'})+dt(foot[0],foot[1]);
+    if(o.extra.t==='median'){tick(a,foot,1);tick(foot,c,1)}
+    if(o.extra.t==='height'){var u1=[(a[0]-foot[0])/Math.hypot(a[0]-foot[0],a[1]-foot[1])*14,(a[1]-foot[1])/Math.hypot(a[0]-foot[0],a[1]-foot[1])*14],u2=[(pv[0]-foot[0])/Math.hypot(pv[0]-foot[0],pv[1]-foot[1])*14,(pv[1]-foot[1])/Math.hypot(pv[0]-foot[0],pv[1]-foot[1])*14];
+      b+='<path d="M'+r1(foot[0]+u1[0])+' '+r1(foot[1]+u1[1])+' L'+r1(foot[0]+u1[0]+u2[0])+' '+r1(foot[1]+u1[1]+u2[1])+' L'+r1(foot[0]+u2[0])+' '+r1(foot[1]+u2[1])+'" fill="none" stroke="var(--pen)" stroke-width="2"/>'}
+    b+=tx(foot[0],foot[1]+22,o.extra.n||'D',{b:1})}
+  (o.ticks||[]).forEach(function(t){tick(P[t[0]],P[(t[0]+1)%3],t[1])});
+  if(o.right!=null){var r=o.right,R0=P[r],R1=P[(r+1)%3],R2=P[(r+2)%3],d1=Math.hypot(R1[0]-R0[0],R1[1]-R0[1]),d2=Math.hypot(R2[0]-R0[0],R2[1]-R0[1]),e1=[(R1[0]-R0[0])/d1*16,(R1[1]-R0[1])/d1*16],e2=[(R2[0]-R0[0])/d2*16,(R2[1]-R0[1])/d2*16];
+    b+='<path d="M'+r1(R0[0]+e1[0])+' '+r1(R0[1]+e1[1])+' L'+r1(R0[0]+e1[0]+e2[0])+' '+r1(R0[1]+e1[1]+e2[1])+' L'+r1(R0[0]+e2[0])+' '+r1(R0[1]+e2[1])+'" fill="none" stroke="var(--pen)" stroke-width="2"/>'}
+  (o.sides||[]).forEach(function(l,i){if(l==null)return;var p=P[i],q=P[(i+1)%3],m=mid(p,q),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;if((m[0]-cx)*nx+(m[1]-cy)*ny<0){nx=-nx;ny=-ny}
+    b+=tx(m[0]+nx*18,m[1]+ny*18+5,l,qm(l))});
+  (o.ang||[]).forEach(function(l,i){if(l==null)return;var p=P[i],vx=cx-p[0],vy=cy-p[1],L=Math.hypot(vx,vy);b+=tx(p[0]+vx/L*34,p[1]+vy/L*34+5,l,{s:14,c:l==='?'?'var(--pen)':null,b:l==='?'})});
+  for(i=0;i<3;i++){var pp=P[i],vx2=pp[0]-cx,vy2=pp[1]-cy,vl=Math.hypot(vx2,vy2);b+=dt(pp[0],pp[1])+tx(pp[0]+vx2/vl*16,pp[1]+vy2/vl*16+5,N[i],{b:1})}
+  return sv(360,o.h||180,b,'Triangle');
+}
+/* два отрезка, пересекающихся в общей середине O */
+function crossSegFig(){
+  var b='',A=[70,150],B=[290,30],C=[70,30],D=[290,150],O=[180,90];
+  b+=ln(A[0],A[1],B[0],B[1],{w:2.5})+ln(C[0],C[1],D[0],D[1],{w:2.5})+ln(A[0],A[1],C[0],C[1],{w:2,c:'var(--pen)'})+ln(B[0],B[1],D[0],D[1],{w:2,c:'var(--pen)'});
+  [[A,O],[O,B]].forEach(function(s){var m=[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2];b+=ln(m[0]-6,m[1]-6,m[0]+6,m[1]+6,{w:2.5,c:'var(--pen)'})});
+  [[C,O],[O,D]].forEach(function(s){var m=[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2];b+=ln(m[0]-6,m[1]+6,m[0]+6,m[1]-6,{w:2.5,c:'var(--pen)'})});
+  b+=dt(O[0],O[1])+tx(O[0]+4,O[1]+22,'O',{b:1})+[['A',A,-16,18],['B',B,14,-6],['C',C,-16,-6],['D',D,14,18]].map(function(x){return dt(x[1][0],x[1][1])+tx(x[1][0]+x[2],x[1][1]+x[3],x[0],{b:1})}).join('');
+  return sv(360,176,b,'Intersecting line segments');
+}
+/* точка на серединном перпендикуляре к отрезку AB */
+function bisFig(pname){
+  var b='',A=[50,130],B=[310,130],M=[180,130],P=[180,36];
+  b+=ln(A[0],A[1],B[0],B[1],{w:2.5})+ln(P[0],P[1],M[0],M[1],{w:2.5,c:'var(--pen)'})+ln(P[0],P[1],A[0],A[1],{w:2})+ln(P[0],P[1],B[0],B[1],{w:2});
+  b+='<path d="M166 130 L166 116 L180 116" fill="none" stroke="var(--pen)" stroke-width="2"/>';
+  [[A,M],[M,B]].forEach(function(s){var m=[(s[0][0]+s[1][0])/2,130];b+=ln(m[0],m[1]-7,m[0],m[1]+7,{w:2.5,c:'var(--pen)'})});
+  b+=dt(A[0],A[1])+dt(B[0],B[1])+dt(M[0],M[1])+dt(P[0],P[1])+tx(A[0]-8,A[1]+22,'A',{b:1})+tx(B[0]+8,B[1]+22,'B',{b:1})+tx(M[0]+14,M[1]+20,'M',{b:1})+tx(P[0],P[1]-12,pname||'P',{b:1});
+  return sv(360,164,b,'Perpendicular bisector');
+}
+/* две параллельные прямые и секущая; углы 1–8 */
+function transFig(opts){
+  opts=opts||{};var b='',y1=58,y2=130,x1=200,x2=150,lab=opts.labels||{};
+  b+=ln(30,y1,330,y1,{w:2.5})+ln(30,y2,330,y2,{w:2.5})+ln(x2-45,y2+34,x1+45,y1-34,{w:2.5,c:'var(--pen)'});
+  b+=tx(14,y1+5,'a',{b:1,a:'middle'})+tx(14,y2+5,'b',{b:1,a:'middle'})+tx(x1+52,y1-36,'c',{b:1,c:'var(--pen)'});
+  b+=opts.par?'<path d="M300 '+(y1-14)+' l10 7 l-10 7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M300 '+(y2-14)+' l10 7 l-10 7" fill="none" stroke="currentColor" stroke-width="2"/>':'';
+  var pos={1:[x1-30,y1-14],2:[x1+32,y1-14],3:[x1+30,y1+24],4:[x1-34,y1+16],5:[x2-30,y2-14],6:[x2+32,y2-14],7:[x2+30,y2+24],8:[x2-34,y2+16]};
+  for(var k=1;k<=8;k++){var p=pos[k],l=lab[k]||String(k);b+=tx(p[0],p[1]+5,l,{s:15,c:lab[k]?'var(--pen)':null,b:!!lab[k]})}
+  b+=dt(x1,y1)+dt(x2,y2);
+  return sv(360,188,b,'Two lines and a transversal');
+}
+var TRP={alt:[[3,5],[4,6]],cor:[[1,5],[2,6],[3,7],[4,8]],side:[[4,5],[3,6]]};
+function trVal(k,al){return k%2===0?al:180-al}
+
+/* ================= Глава 2. Признаки равенства треугольников ================= */
+function gG8(){
+  var t=ri(0,4),a,b,c,P,N;
+  if(t===0){do{a=ri(4,12);b=ri(4,12);c=ri(4,12)}while(a+b<=c||a+c<=b||b+c<=a);P=a+b+c;
+    return GT('g8',triFig({kind:'sc',sides:[a+' cm',b+' cm',c+' cm']})+'Find the perimeter of triangle ABC.',P,'cm',
+      [[a+b,'Missed one side','The perimeter includes all three sides.'],[Math.max(a,b,c)*3,'Assumed all sides are equal','The sides here are different, so add all three.']],
+      'The perimeter is the sum of the sides: '+a+' + '+b+' + '+c+' = '+P+' cm.');}
+  if(t===1){a=ri(4,12);b=ri(4,12);c=ri(Math.abs(a-b)+1,a+b-1);var which=ri(0,2),nm=['MN','NK','MK'],on=['AB','BC','AC'],vals=[a,b,c],g=[0,1,2].filter(function(x){return x!==which});
+    return GT('g8','Triangles ABC and MNK are congruent: vertices A, B, C correspond to vertices M, N, K. '+on[g[0]]+' = '+vals[g[0]]+' cm, '+on[g[1]]+' = '+vals[g[1]]+' cm, '+on[which]+' = '+vals[which]+' cm. Find '+nm[which]+'.',vals[which],'cm',
+      [[vals[g[0]],'Took the wrong side','Corresponding sides are equal: M↔A, N↔B, K↔C.'],[a+b+c,'Found the perimeter','You need one side, the one corresponding to '+on[which]+'.']],
+      'Congruent triangles have equal corresponding sides. '+nm[which]+' corresponds to '+on[which]+', so '+nm[which]+' = '+vals[which]+' cm.');}
+  if(t===2){var PR=pick([[2,3,4],[3,4,5],[1,2,2],[3,5,7],[2,2,3],[4,5,6]]),s=ri(2,6),Pp=(PR[0]+PR[1]+PR[2])*s,big=Math.random()<.5;
+    if(Math.max.apply(null,PR)>=PR[0]+PR[1]+PR[2]-Math.max.apply(null,PR))s=s;
+    return GT('g8','The perimeter of a triangle is '+Pp+' cm, its sides are in the ratio '+PR.join(' : ')+'. Find the '+(big?'longest':'shortest')+' side.',(big?Math.max.apply(null,PR):Math.min.apply(null,PR))*s,'cm',
+      [[(big?Math.min.apply(null,PR):Math.max.apply(null,PR))*s,'Found a different side','Check which side the question asks for.'],[s,'Found one part','The side has several parts.']],
+      'Total parts: '+(PR[0]+PR[1]+PR[2])+', one part is '+Pp+' ÷ '+(PR[0]+PR[1]+PR[2])+' = '+s+' cm. Side: '+(big?Math.max.apply(null,PR):Math.min.apply(null,PR))+' × '+s+' = '+((big?Math.max.apply(null,PR):Math.min.apply(null,PR))*s)+' cm.');}
+  if(t===3){var n=ri(1,4);
+    return GT('g8',triFig({kind:'sc',fan:n})+'In the diagram, the number of segments drawn from vertex B to side AC is '+n+'. How many triangles are there in the diagram altogether?',(n+2)*(n+1)/2,'',
+      [[n+1,'Counted only the small triangles','There are also triangles made of several neighbouring ones.'],[(n+1)*(n+2),'Counted each pair twice','The base of a triangle is fixed by two points on AC; order does not matter.']],
+      'The base of a triangle is a segment between two of the '+(n+2)+' points on AC: '+(n+2)+' × '+(n+1)+' ÷ 2 = '+((n+2)*(n+1)/2)+'.');}
+  a=pick([30,40,50,60,70,80,100,110]);
+  return GT('g8','Triangles ABC and MNK are congruent (A↔M, B↔N, C↔K). ∠B = '+a+'°. Find ∠N.',a,'°',
+    [[180-a,'Took the adjacent angle','Congruent triangles have equal corresponding angles.'],[a/2,'Halved it','Corresponding angles are equal, not half as big.']],
+    '∠N corresponds to ∠B, so ∠N = '+a+'°.');
+}
+function gG9(){
+  var t=ri(0,3),a,b,c,x;
+  if(t===0){a=ri(3,12);b=ri(3,12);c=ri(3,12);var sub=ri(0,1);
+    if(sub===0)return GT('g9',crossSegFig()+'Segments AB and CD intersect at point O, which is the midpoint of each. AC = '+a+' cm. Find BD.',a,'cm',
+      [[2*a,'Doubled','Triangles AOC and BOD are congruent by SAS, so AC = BD.'],[a/2,'Halved it','AC and BD are corresponding sides of congruent triangles.']],
+      'AO = OB, CO = OD, ∠AOC = ∠BOD (vertically opposite), so △AOC ≅ △BOD (SAS). Then BD = AC = '+a+' cm.');
+    return GT('g9',crossSegFig()+'Segments AB and CD intersect at point O, which is the midpoint of each. AO = '+a+' cm, CO = '+b+' cm, AC = '+c+' cm. Find the perimeter of triangle BOD.',a+b+c,'cm',
+      [[a+b,'Left out the third side','The perimeter of BOD includes OB, OD and BD.'],[2*(a+b+c),'Doubled','You need the perimeter of one triangle.']],
+      'OB = AO = '+a+', OD = CO = '+b+', BD = AC = '+c+'. Perimeter: '+a+' + '+b+' + '+c+' = '+(a+b+c)+' cm.');}
+  if(t===1){a=ri(4,12);b=ri(4,12);c=ri(Math.abs(a-b)+1,a+b-1);
+    return GT('g9','In triangles ABC and MNK: AB = MN = '+a+' cm, AC = MK = '+b+' cm, ∠A = ∠M. BC = '+c+' cm. Find the perimeter of triangle MNK.',a+b+c,'cm',
+      [[a+b,'Didn\'t find the third side','The triangles are congruent by SAS, so NK = BC.'],[a+b+2*c,'One term too many','The perimeter includes three sides: MN, MK, NK.']],
+      'The triangles are congruent by SAS. So NK = BC = '+c+' cm. Perimeter of MNK: '+a+' + '+b+' + '+c+' = '+(a+b+c)+' cm.');}
+  if(t===2){a=ri(6,14);b=ri(4,10);c=ri(4,10);
+    return GT('g9','In triangles ABC and MNK: AB = MN = '+a+' cm, ∠A = ∠M, ∠B = ∠N. AC = '+b+' cm, BC = '+c+' cm. Find the perimeter of triangle MNK.',a+b+c,'cm',
+      [[a+b,'Didn\'t find the third side','By ASA (two angles and the side between them) the triangles are congruent.']],
+      'Side AB = MN and the two angles next to it are equal, so △ABC ≅ △MNK (ASA). MK = AC = '+b+', NK = BC = '+c+'. Perimeter: '+a+' + '+b+' + '+c+' = '+(a+b+c)+' cm.');}
+  x=pick([30,40,50,60,70,110,120]);
+  return GT('g9','In triangles ABC and MNK: AB = MN, AC = MK, ∠A = ∠M. ∠B = '+x+'°. What is ∠N?',x,'°',
+    [[180-x,'Took the adjacent angle','∠N corresponds to ∠B: the triangles are congruent by SAS.'],[x/2,'Halved it','Corresponding angles of congruent triangles are equal.']],
+    'The triangles are congruent by SAS (AB = MN, AC = MK, ∠A = ∠M). Corresponding angles are equal: ∠N = ∠B = '+x+'°.');
+}
+function gG10(){
+  var t=ri(0,4),a,b,c,x;
+  if(t===0){a=ri(5,12);b=ri(5,12);c=2*ri(3,8);x=ri(3,10);
+    return GT('g10',triFig({kind:'sc',extra:{v:1,t:'median',n:'M'},sides:[a+' cm',null,null],ang:[null,null,null]})+'BM is a median of triangle ABC. AB = '+a+' cm, BM = '+x+' cm, AC = '+c+' cm. Find the perimeter of triangle ABM.',a+x+c/2,'cm',
+      [[a+x+c,'Took the whole side AC','A median cuts AC in half: AM = '+(c/2)+' cm.'],[a+x,'Left out side AM','The perimeter of ABM includes AB, BM and AM.']],
+      'A median cuts the side in half: AM = '+c+' ÷ 2 = '+(c/2)+'. Perimeter of ABM: '+a+' + '+x+' + '+(c/2)+' = '+(a+x+c/2)+' cm.');}
+  if(t===1){x=ri(10,85);
+    return GT('g10',triFig({kind:'sc',extra:{v:1,t:'bis',n:'D'}})+'BD is the bisector of angle B of triangle ABC, ∠ABC = '+(2*x)+'°. Find ∠ABD.',x,'°',
+      [[2*x,'Didn\'t halve','A bisector splits an angle into two equal angles.'],[180-x,'Took the adjacent angle','You need half of angle B.']],
+      'A bisector cuts an angle in half: ∠ABD = '+(2*x)+'° ÷ 2 = '+x+'°.');}
+  if(t===2)return GT('g10','How many medians, angle bisectors and altitudes can be drawn in a triangle altogether (one of each from every vertex)?',9,'',
+    [[3,'Counted only one kind','From each vertex you can draw a median, an angle bisector and an altitude.'],[6,'Counted two kinds','There are three kinds: medians, angle bisectors, altitudes.']],'There are three vertices with three segments from each: 3 × 3 = 9.');
+  if(t===3){x=2*ri(3,15);
+    return GT('g10',triFig({kind:'sc',extra:{v:1,t:'median',n:'M'}})+'BM is a median of triangle ABC, AM = '+x/2+' cm. Find AC.',x,'cm',
+      [[x/4,'Divided instead of doubling','A median splits AC into two equal parts, so AC is twice AM.'],[x/2,'Took AM','You need the whole side AC.']],
+      'M is the midpoint of AC, so AC = 2 × AM = 2 × '+x/2+' = '+x+' cm.');}
+  x=pick([20,30,40,50,60,70]);
+  return GT('g10',triFig({kind:'sc',extra:{v:1,t:'height',n:'H'}})+'BH is an altitude of triangle ABC. Find ∠BHC.',90,'°',
+    [[180,'Took a straight angle','An altitude is perpendicular to the side, so the angle between them is 90°.'],[x,'Took a random angle','An altitude makes a right angle with the side.']],
+    'An altitude is perpendicular to side AC, so ∠BHC = 90°.');
+}
+function gG11(){
+  var t=ri(0,4),a,b,P,x;
+  if(t===0){a=ri(4,12);do{b=ri(2,2*a-1)}while(b===a);P=2*a+b;
+    return GT('g11',triFig({kind:'iso',ticks:[[0,1],[1,1]],sides:[a+' cm',a+' cm',null]})+'In isosceles triangle ABC the equal sides AB = BC = '+a+' cm and the perimeter is '+P+' cm. Find the base AC.',b,'cm',
+      [[P-a,'Subtracted only one equal side','There are two equal sides; subtract both.'],[(P-a)/2,'Divided the wrong thing','The base is P minus the two equal sides.']],
+      'AC = P − AB − BC = '+P+' − '+a+' − '+a+' = '+b+' cm.');}
+  if(t===1){b=ri(2,10);a=ri(Math.floor(b/2)+2,14);P=2*a+b;
+    return GT('g11',triFig({kind:'iso',ticks:[[0,1],[1,1]],sides:[null,null,b+' cm']})+'In isosceles triangle ABC the base AC = '+b+' cm and the perimeter is '+P+' cm. Find side AB.',a,'cm',
+      [[P-b,'Didn\'t divide by 2','The two other sides are equal: divide '+(P-b)+' by 2.'],[P/3,'Assumed all sides are equal','Here the base is different from the equal sides.']],
+      'The sides are equal: AB = (P − AC) ÷ 2 = ('+P+' − '+b+') ÷ 2 = '+a+' cm.');}
+  if(t===2){x=ri(30,80);
+    return GT('g11',triFig({kind:'iso',ang:[x+'°',null,'?'],ticks:[[0,1],[1,1]]})+'In isosceles triangle ABC with base AC, angle A is '+x+'°. Find ∠C.',x,'°',
+      [[180-x,'Took the adjacent angle','The base angles of an isosceles triangle are equal.'],[90-x/2,'Worked it out differently','Just remember the base angle property.']],
+      'Base angles are equal: ∠C = ∠A = '+x+'°.');}
+  if(t===3){b=2*ri(3,10);
+    return GT('g11',triFig({kind:'iso',extra:{v:1,t:'bis',n:'D'},ticks:[[0,1],[1,1]],sides:[null,null,b+' cm']})+'BD is the angle bisector of isosceles triangle ABC drawn to the base AC = '+b+' cm. Find AD.',b/2,'cm',
+      [[b,'Took the whole base','The bisector drawn to the base is also a median.'],[b*2,'Doubled','AD is half of the base.']],
+      'In an isosceles triangle the bisector to the base is also a median: AD = '+b+' ÷ 2 = '+(b/2)+' cm.');}
+  a=ri(3,15);
+  if(Math.random()<.5)return GT('g11','The side of an equilateral triangle is '+a+' cm. Find its perimeter.',3*a,'cm',
+    [[2*a,'Took two sides','An equilateral triangle has three equal sides.'],[a*a,'Squared it','The perimeter is the sum of the sides.']],
+    'All three sides are equal: 3 × '+a+' = '+(3*a)+' cm.');
+  return GT('g11','The perimeter of an equilateral triangle is '+(3*a)+' cm. Find its side.',a,'cm',
+    [[3*a/2,'Divided by 2','An equilateral triangle has three equal sides.']],
+    'The sides are equal: '+(3*a)+' ÷ 3 = '+a+' cm.');
+}
+function gG12(){
+  var t=ri(0,3),a,b,P;
+  if(t===0){a=ri(4,12);do{b=ri(2,2*a-1)}while(b===a);P=2*a+b;
+    return GT('g12',triFig({kind:'iso',ang:['α',null,'α']})+'In triangle ABC ∠A = ∠C, AB = '+a+' cm and the perimeter is '+P+' cm. Find AC.',b,'cm',
+      [[P-a,'Assumed AC is opposite…','The equal angles A and C are opposite sides BC and AB, so BC = AB.'],[P-2*a+a,'Didn\'t find BC','First find BC = AB.']],
+      'Sides opposite equal angles are equal: BC = AB = '+a+' cm. AC = '+P+' − '+a+' − '+a+' = '+b+' cm.');}
+  if(t===1){a=ri(4,12);b=2*ri(2,8);
+    return GT('g12',triFig({kind:'iso',extra:{v:1,t:'height',n:'D'}})+'In triangle ABC the median BD is also an altitude. AB = '+a+' cm, AC = '+b+' cm. Find the perimeter of triangle ABC.',2*a+b,'cm',
+      [[a+b,'Didn\'t find BC','The median BD is also an altitude, so the triangle is isosceles: BC = AB.'],[a+b/2,'Took a half','You need the whole side AC.']],
+      'If a median is also an altitude, the triangle is isosceles: BC = AB = '+a+'. Perimeter: '+a+' + '+a+' + '+b+' = '+(2*a+b)+' cm.');}
+  if(t===2){a=ri(4,12);b=ri(3,12);
+    return GT('g12','In triangle ABC the angle bisector BD is also an altitude, AB = '+a+' cm, AD = '+b+' cm. Find AC.',2*b,'cm',
+      [[b,'Took a half','If an angle bisector is also an altitude, the triangle is isosceles and BD is a median.'],[a+b,'Added the sides','D is the midpoint of AC.']],
+      'The bisector is an altitude, so △ABC is isosceles and BD is also a median. AC = 2 × AD = 2 × '+b+' = '+(2*b)+' cm.');}
+  a=ri(4,12);b=ri(3,10);
+  return GT('g12','In triangle ABC ∠B = ∠C, AB = '+a+' cm, BC = '+b+' cm. Find the perimeter of the triangle.',2*a+b,'cm',
+    [[a+2*b,'Mixed up the equal sides','The sides opposite the equal angles B and C are equal, so AC = AB.'],[a+b,'Didn\'t find the third side','You need side AC too.']],
+    'The equal angles B and C are opposite sides AC and AB, so AC = AB = '+a+'. Perimeter: '+a+' + '+b+' + '+a+' = '+(2*a+b)+' cm.');
+}
+function gG13(){
+  var t=ri(0,2),a,b,x;
+  if(t===0){a=pick([30,35,40,45,50,55,60,65,70]);
+    return GT('g13','In quadrilateral ABCD side AB equals CD and BC equals AD; AC is a diagonal. ∠BAC = '+a+'°. Find ∠DCA.',a,'°',
+      [[180-a,'Took the adjacent angle','Triangles ABC and CDA are congruent by SSS: AB = CD, BC = DA, AC is shared.'],[a/2,'Halved it','Corresponding angles of congruent triangles are equal.']],
+      'Triangles ABC and CDA are congruent by SSS (AB = CD, BC = DA, AC shared). ∠BAC corresponds to ∠DCA, so ∠DCA = '+a+'°.');}
+  if(t===1){a=ri(4,12);b=ri(4,12);var c=ri(Math.abs(a-b)+1,a+b-1);
+    return GT('g13','The sides of triangle ABC are '+a+' cm, '+b+' cm and '+c+' cm. The sides of triangle MNK are '+c+' cm, '+a+' cm and '+b+' cm. Find the perimeter of triangle MNK.',a+b+c,'cm',
+      [[a+b,'Took two sides','The perimeter is the sum of all three sides.']],
+      'The triangles are congruent by SSS. Perimeter: '+a+' + '+b+' + '+c+' = '+(a+b+c)+' cm.');}
+  a=ri(5,14);b=ri(4,10);x=ri(3,9);
+  return GT('g13','In quadrilateral ABCD sides AB = CD = '+a+' cm and BC = AD = '+b+' cm, diagonal AC = '+x+' cm. Find the perimeter of the quadrilateral.',2*(a+b),'cm',
+    [[a+b,'Took two sides','The perimeter is the sum of four sides.'],[2*(a+b)+x,'Added the diagonal','The diagonal is not part of the perimeter.']],
+    'The perimeter is the sum of four sides: '+a+' + '+b+' + '+a+' + '+b+' = '+(2*(a+b))+' cm. The diagonal is not part of the perimeter.');
+}
+function gG14(){
+  var t=ri(0,3),a,b,x;
+  if(t===0){a=ri(4,15);
+    return GT('g14',bisFig('P')+'Point P lies on the perpendicular bisector of segment AB, PA = '+a+' cm. Find PB.',a,'cm',
+      [[2*a,'Doubled','A point on the perpendicular bisector is equidistant from the ends of the segment.'],[a/2,'Halved it','PA and PB are equal.']],
+      'Every point on the perpendicular bisector is equidistant from the ends of the segment: PB = PA = '+a+' cm.');}
+  if(t===1){a=ri(5,14);b=2*ri(2,9);x=ri(3,12);
+    return GT('g14',bisFig('P')+'Point P lies on the perpendicular bisector of segment AB, AB = '+b+' cm, PA = '+a+' cm. Find the perimeter of triangle APB.',2*a+b,'cm',
+      [[a+b,'Left out PB','PB = PA.'],[a+b/2,'Took half of AB','The perimeter includes the whole of side AB.']],
+      'PB = PA = '+a+'. Perimeter: '+a+' + '+a+' + '+b+' = '+(2*a+b)+' cm.');}
+  if(t===2){b=2*ri(3,15);
+    return GT('g14','The perpendicular bisector of segment AB, which is '+b+' cm long, crosses it at point M. Find AM.',b/2,'cm',
+      [[b,'Took the whole segment','M is the midpoint of segment AB.'],[b*2,'Doubled','AM is half of AB.']],
+      'The perpendicular bisector passes through the midpoint: AM = '+b+' ÷ 2 = '+(b/2)+' cm.');}
+  a=ri(4,12);b=ri(3,10);
+  return GT('g14','O is where the perpendicular bisectors of the sides of triangle ABC meet (the circumcentre). OA = '+a+' cm, AB = '+b+' cm. Find the perimeter of triangle AOB.',2*a+b,'cm',
+    [[a+b,'Left out OB','O is equidistant from the vertices: OB = OA.'],[3*a,'Assumed AB = OA','AB is given separately.']],
+    'O is equidistant from the vertices: OB = OA = '+a+'. Perimeter: '+a+' + '+a+' + '+b+' = '+(2*a+b)+' cm.');
+}
+
+/* ================= Глава 3. Параллельность прямых ================= */
+function lin(m,c){return (m===1?'':m)+'x'+(c?' + '+c:'')}
+function gG15(){
+  var t=ri(0,2),x,al;
+  var kinds=[['alt','alternate'],['cor','corresponding'],['side','co-interior']];
+  if(t<2){
+    var kd=t===0?pick([kinds[0],kinds[1]]):kinds[2],pr=pick(TRP[kd[0]]),m1=ri(1,3),m2=ri(1,3);x=ri(10,40);var v=0;
+    if(kd[0]!=='side'){v=m1*x+ri(0,20);var c1=v-m1*x,c2;var tries=0;do{m2=ri(1,3)}while((m2===m1||v-m2*x<0)&&++tries<30);if(m2===m1||v-m2*x<0)return gG15();c2=v-m2*x;if(v>170||v<20)return gG15();
+      return GT('g15',transFig({labels:{}})+'Angles '+pr[0]+' and '+pr[1]+' — '+kd[1]+'. ∠'+pr[0]+' = ('+lin(m1,c1)+')°, ∠'+pr[1]+' = ('+lin(m2,c2)+')°. For what value of x are lines a and b parallel?',x,'',
+        [[(v)/1,'Found the angle, not x','Set up an equation and find x.'],[x+10,'Error in solving','Solve the equation '+lin(m1,c1)+' = '+lin(m2,c2)+'.']],
+        kd[1].charAt(0).toUpperCase()+kd[1].slice(1)+' angles are equal when the lines are parallel: '+lin(m1,c1)+' = '+lin(m2,c2)+'. So x = '+x+'.');}
+    var s1=m1*x+ri(0,15);if(s1>150||s1<20)return gG15();var s2=180-s1,c2b,m2b;var tr2=0;do{m2b=ri(1,3)}while((s2-m2b*x<0||m2b===m1)&&++tr2<30);if(s2-m2b*x<0||m2b===m1)return gG15();c2b=s2-m2b*x;
+    if(s2<20||s2>160)return gG15();
+    return GT('g15',transFig({})+'Angles '+pr[0]+' and '+pr[1]+' are co-interior angles. ∠'+pr[0]+' = ('+lin(m1,s1-m1*x)+')°, ∠'+pr[1]+' = ('+lin(m2b,c2b)+')°. For what value of x are lines a and b parallel?',x,'',
+      [[s1,'Found an angle','Co-interior angles must add up to 180°: solve the equation.']],
+      'Lines are parallel if co-interior angles add up to 180°: ('+lin(m1,s1-m1*x)+') + ('+lin(m2b,c2b)+') = 180. So x = '+x+'.');}
+  al=pick([40,50,60,70,80]);var pr2=pick(TRP.cor.concat(TRP.alt));
+  return GT('g15',transFig({labels:{}})+'Transversal c crosses lines a and b. ∠'+pr2[0]+' = '+trVal(pr2[0],al)+'°, ∠'+pr2[1]+' = '+(trVal(pr2[1],al)+(Math.random()<.5?0:0))+'°. What is the sum of these two angles if a ∥ b?',trVal(pr2[0],al)+trVal(pr2[1],al),'°',
+    [[180,'Assumed the sum is always 180°','For alternate and corresponding angles the sum is twice the angle.']],
+    'When a ∥ b both angles equal '+trVal(pr2[0],al)+'°. Sum: '+(trVal(pr2[0],al)+trVal(pr2[1],al))+'°.');
+}
+function gG16(){
+  var t=ri(0,3),n;
+  if(t===0)return GT('g16','How many lines parallel to a given line can be drawn through a point not on it?',1,'',
+    [[2,'Said there are two','By the parallel axiom there is only one such line.'],[0,'Said there are none','A parallel line exists and there is only one.']],'By the parallel axiom, through a point not on a line there is exactly one line parallel to it.');
+  if(t===1){n=ri(4,8);
+    return GT('g16','Lines a₁, a₂, …, a'+n+' are all parallel to the same line b. How many pairs of parallel lines are there among a₁, …, a'+n+'?',n*(n-1)/2,'',
+      [[n,'Counted the lines','Count pairs of lines.'],[n*(n-1),'Counted pairs twice','The pair a₁ and a₂ is the same as a₂ and a₁.']],
+      'Two lines parallel to a third line are parallel to each other. Pairs: '+n+' × '+(n-1)+' ÷ 2 = '+(n*(n-1)/2)+'.');}
+  if(t===2){var al=pick([20,35,50,65,80]);
+    return GT('g16','Lines a and b are parallel, line c is perpendicular to a. Find the angle between lines c and b.',90,'°',
+      [[al,'Took a random angle','A line perpendicular to one of two parallel lines is perpendicular to the other too.'],[180,'Took a straight angle','The angle between perpendicular lines is 90°.']],
+      'A line perpendicular to one of two parallel lines is perpendicular to the other: the angle is 90°.');}
+  n=ri(3,7);
+  return GT('g16','How many lines that do not cross a given line a can be drawn through a point off it, in the same plane?',1,'',
+    [[n,'Said there are many','A line that does not cross a is a parallel line, and there is only one.']],'Lines in a plane that do not cross a given line are parallel to it. Through a point off the line there is only one such line.');
+}
+function gG17(){
+  var t=ri(0,3),al=pick([35,40,50,55,65,70,75,80]),pr,pr2;
+  if(t===0){var gp=pick(TRP.cor.concat(TRP.alt));
+    return GT('g17',transFig({par:1})+'Lines a and b are parallel. ∠'+gp[0]+' = '+trVal(gp[0],al)+'°. Find ∠'+gp[1]+'.',trVal(gp[1],al),'°',
+      [[180-trVal(gp[1],al),'Took the adjacent angle','With parallel lines, corresponding angles and alternate angles are equal.']],
+      'Angles '+gp[0]+' and '+gp[1]+' — '+(TRP.cor.some(function(q){return q[0]===gp[0]&&q[1]===gp[1]})?'corresponding':'alternate')+', and when a ∥ b they are equal: '+trVal(gp[1],al)+'°.');}
+  if(t===1){var gs=pick(TRP.side);
+    return GT('g17',transFig({par:1})+'Lines a and b are parallel. ∠'+gs[0]+' = '+trVal(gs[0],al)+'°. Find ∠'+gs[1]+'.',180-trVal(gs[0],al),'°',
+      [[trVal(gs[0],al),'Assumed the angles are equal','Co-interior angles between parallel lines add up to 180°.']],
+      'Angles '+gs[0]+' and '+gs[1]+' are co-interior angles, so when a ∥ b their sum is 180°: '+(180-trVal(gs[0],al))+'°.');}
+  if(t===2){var PR=pick([[2,3],[1,4],[1,2],[4,5],[2,7],[1,5]]),s=180/(PR[0]+PR[1]),bg=Math.random()<.5;
+    return GT('g17','Lines a and b are parallel. Two co-interior angles are in the ratio '+PR[0]+' : '+PR[1]+'. Find the '+(bg?'larger':'smaller')+' of them.',(bg?PR[1]:PR[0])*s,'°',
+      [[(bg?PR[0]:PR[1])*s,'Found the other angle','Check which angle the question asks for.'],[s,'Found one part','The angle has several parts.']],
+      'Co-interior angles add up to 180°, number of parts: '+(PR[0]+PR[1])+', one part is '+s+'°. The angle you need: '+(bg?PR[1]:PR[0])+' × '+s+' = '+((bg?PR[1]:PR[0])*s)+'°.');}
+  return GT('g17',transFig({par:1})+'Lines a and b are parallel. ∠2 = '+al+'°. Find the sum of ∠4 and ∠6.',2*al,'°',
+    [[180,'Assumed the sum is 180°','∠4 = ∠2 (vertically opposite), ∠6 = ∠2 (corresponding): both equal '+al+'°.']],
+    '∠4 = ∠2 = '+al+'° as vertically opposite angles, ∠6 = ∠2 = '+al+'° as corresponding angles. Sum: '+(2*al)+'°.');
+}
+function gG18(){
+  var t=ri(0,3),al=pick([30,40,50,55,65,70,75]);
+  if(t===0)return GT('g18','The sides of angle β are parallel to the sides of acute angle α = '+al+'°, and angle β is acute. Find β.',al,'°',
+    [[180-al,'Took the adjacent angle','If both angles are acute, angles with parallel sides are equal.']],'Angles with parallel sides are equal if both are acute (or both obtuse): β = '+al+'°.');
+  if(t===1)return GT('g18','The sides of angle β are parallel to the sides of acute angle α = '+al+'°, and angle β is obtuse. Find β.',180-al,'°',
+    [[al,'Assumed the angles are equal','One angle is acute and the other obtuse: they add up to 180°.']],'If one angle is acute and the other obtuse, angles with parallel sides add up to 180°: β = 180° − '+al+'° = '+(180-al)+'°.');
+  if(t===2)return GT('g18','The sides of angle β are perpendicular to the sides of acute angle α = '+al+'°, and angle β is acute. Find β.',al,'°',
+    [[90-al,'Made it up to 90°','Angles with perpendicular sides are equal if both are acute.'],[180-al,'Took the adjacent angle','Both angles are acute, so they are equal.']],'Angles with mutually perpendicular sides are equal if both are acute: β = '+al+'°.');
+  return GT('g18','The sides of angle β are perpendicular to the sides of acute angle α = '+al+'°, and angle β is obtuse. Find β.',180-al,'°',
+    [[al,'Assumed the angles are equal','An acute and an obtuse angle with mutually perpendicular sides add up to 180°.']],'An acute and an obtuse angle with mutually perpendicular sides add up to 180°: β = '+(180-al)+'°.');
+}
+
+/* ================= Теория для тренажёра ================= */
+THEORY.g8={q:'Tick all the true statements.',steps:'A triangle has three vertices, three sides and three angles. Congruent triangles have equal corresponding sides and angles.',
+ T:['A triangle has three vertices, three sides and three angles.','The perimeter of a triangle is the sum of the lengths of its three sides.','In congruent triangles corresponding sides are equal.','In congruent triangles corresponding angles are equal.','Congruent triangles can be placed exactly on top of each other.','In congruent triangles, equal angles are opposite equal sides.'],
+ F:[['The perimeter of a triangle is the product of its sides.','Misunderstands perimeter'],['Congruent triangles always have different sides.','Misunderstands congruence'],['A triangle has four angles.','Mixes up the parts'],['If two triangles have equal perimeters, they are congruent.','Mixes up congruence with equal perimeters'],['In congruent triangles all the sides are equal to each other.','Mixes up congruent triangles with equilateral ones'],['Congruent triangles must be placed the same way round.','Misunderstands congruence']]};
+THEORY.g9={q:'Tick all the true statements.',steps:'SAS: two sides and the angle between them. ASA: two angles and the side between them.',
+ T:['If two sides and the angle between them in one triangle equal two sides and the angle between them in another, the triangles are congruent (SAS).','If two angles and the side between them in one triangle equal two angles and the side between them in another, the triangles are congruent (ASA).','If triangles are congruent, their corresponding sides are equal.','SAS uses two sides and the angle between them.','ASA uses a side and the two angles next to it.'],
+ F:[['Triangles are congruent if two sides and an angle not between them are equal.','Mixes up the condition'],['Triangles are congruent if all three angles are equal.','Mixes up the conditions'],['Triangles are congruent if just two sides are equal.','Incomplete condition'],['ASA uses two sides and an angle.','Mixes up the conditions'],['If two triangles have two pairs of equal angles, all their sides are equal too.','Mixes up the conditions']]};
+THEORY.g10={q:'Tick all the true statements.',steps:'An altitude is a perpendicular from a vertex to the opposite side\'s line. A median joins a vertex to the midpoint of the opposite side. An angle bisector cuts an angle in half.',
+ T:['A median of a triangle joins a vertex to the midpoint of the opposite side.','An angle bisector of a triangle cuts the angle in half.','An altitude of a triangle is perpendicular to the line containing the opposite side.','A triangle has three medians, three angle bisectors and three altitudes.','A median divides the opposite side into two equal segments.'],
+ F:[['An altitude always cuts the side in half.','Mixes up altitude and median'],['An angle bisector is always perpendicular to the side.','Mixes up bisector and altitude'],['A median is always perpendicular to the side.','Mixes up median and altitude'],['A triangle has exactly one median.','Doesn\'t know how many'],['An altitude always lies inside the triangle.','Forgets about obtuse angles']]};
+THEORY.g11={q:'Tick all the true statements.',steps:'An isosceles triangle has two equal sides and equal base angles. The median drawn to the base is also the angle bisector and the altitude.',
+ T:['An isosceles triangle has two equal sides.','The base angles of an isosceles triangle are equal.','The angle bisector drawn to the base is also the median and the altitude.','All the sides of an equilateral triangle are equal.','An equilateral triangle is isosceles.'],
+ F:[['All the sides of an isosceles triangle are different.','Mixes up the definition'],['The angle at the apex of an isosceles triangle always equals the base angles.','Mixes up the angles'],['An isosceles triangle is always equilateral.','Mixes up the types'],['The median to the base is not the altitude.','Doesn\'t know the property'],['An isosceles triangle has exactly one base angle.','Mixes up the parts']]};
+THEORY.g12={q:'Tick all the true statements.',steps:'If two angles of a triangle are equal, it is isosceles. If an altitude is also a bisector or a median, the triangle is isosceles.',
+ T:['If two angles of a triangle are equal, it is isosceles.','If an altitude of a triangle is also a median, it is isosceles.','If an angle bisector of a triangle is also an altitude, it is isosceles.','Sides opposite equal angles of a triangle are equal.','If a median of a triangle is also an angle bisector, it is isosceles.'],
+ F:[['If an altitude of a triangle lies inside it, the triangle is isosceles.','Doesn\'t know the test'],['If two sides of a triangle are different, it is isosceles.','Mixes up the condition'],['Sides opposite equal angles are different.','Mixes up the condition'],['Any triangle with an altitude is isosceles.','Doesn\'t know the test'],['If one angle is a right angle, the triangle is isosceles.','Mixes up the condition']]};
+THEORY.g13={q:'Tick all the true statements.',steps:'SSS: three sides. If three sides of one triangle equal three sides of another, the triangles are congruent.',
+ T:['If three sides of one triangle equal three sides of another, the triangles are congruent.','A triangle is a rigid shape: its form is fixed by its side lengths.','If all three sides are equal, the corresponding angles are equal.','SSS uses three sides.'],
+ F:[['If three angles of one triangle equal three angles of another, the triangles are congruent.','Mixes up the conditions'],['Two sides are enough for SSS.','Incomplete condition'],['Equal perimeters are enough for triangles to be congruent.','Misunderstands perimeter'],['A triangle can always be made from any three side lengths.','Doesn\'t know the triangle inequality']]};
+THEORY.g14={q:'Tick all the true statements.',steps:'A perpendicular bisector passes through the midpoint of a segment at right angles to it. All its points are equidistant from the ends.',
+ T:['A perpendicular bisector passes through the midpoint of the segment.','A perpendicular bisector is perpendicular to the segment.','Every point on a perpendicular bisector is equidistant from the ends of the segment.','If a point is equidistant from the ends of a segment, it lies on its perpendicular bisector.','The perpendicular bisectors of a triangle\'s sides meet at one point.'],
+ F:[['A perpendicular bisector passes through one end of the segment.','Mixes up the term'],['Points on a perpendicular bisector are closer to one end of the segment.','Doesn\'t know the property'],['A perpendicular bisector is parallel to the segment.','Mixes up the term'],['A segment has infinitely many perpendicular bisectors.','Doesn\'t know there is only one']]};
+THEORY.g15={q:'Tick all the true statements.',steps:'Lines are parallel if alternate angles are equal, or corresponding angles are equal, or co-interior angles add up to 180°.',
+ T:['If alternate angles are equal, the lines are parallel.','If corresponding angles are equal, the lines are parallel.','If co-interior angles add up to 180°, the lines are parallel.','Parallel lines have no common points.','Two lines perpendicular to a third are parallel.'],
+ F:[['If co-interior angles are equal, the lines are always parallel.','Mixes up the condition'],['If alternate angles add up to 180°, the lines are parallel.','Mixes up the condition'],['Parallel lines meet at one point.','Mixes up the term'],['If corresponding angles add up to 90°, the lines are parallel.','Mixes up the condition']]};
+THEORY.g16={q:'Tick all the true statements.',steps:'Through a point not on a line there is only one parallel line. Two lines parallel to a third are parallel to each other.',
+ T:['Through a point off a line there is only one line parallel to it.','Two lines parallel to a third line are parallel to each other.','If a line crosses one of two parallel lines, it crosses the other too.','A line perpendicular to one of two parallel lines is perpendicular to the other.'],
+ F:[['Through a point off a line you can draw two different parallels to it.','Doesn\'t know the axiom'],['If a line crosses one of two parallel lines, it is parallel to the other.','Doesn\'t know the property'],['Two lines perpendicular to a third intersect.','Mixes up the property'],['A line parallel to one of two parallel lines crosses the other.','Doesn\'t know the property']]};
+THEORY.g17={q:'Tick all the true statements.',steps:'With parallel lines, alternate and corresponding angles are equal, and co-interior angles add up to 180°.',
+ T:['With parallel lines, alternate angles are equal.','With parallel lines, corresponding angles are equal.','With parallel lines, co-interior angles add up to 180°.','Vertically opposite angles at parallel lines are equal too.'],
+ F:[['With parallel lines, co-interior angles are equal.','Mixes up the property'],['With parallel lines, alternate angles add up to 180°.','Mixes up the property'],['With parallel lines, corresponding angles add up to 180°.','Mixes up the property'],['With parallel lines, alternate angles are not equal.','Mixes up the property']]};
+THEORY.g18={q:'Tick all the true statements.',steps:'Angles with parallel sides are equal or add up to 180°. So are angles with perpendicular sides.',
+ T:['If the sides of two angles are parallel, the angles are equal or add up to 180°.','If the sides of two angles are perpendicular, the angles are equal or add up to 180°.','Two acute angles with parallel sides are equal.','An acute and an obtuse angle with perpendicular sides add up to 180°.'],
+ F:[['Angles with parallel sides are always equal.','Mixes up the property'],['Angles with perpendicular sides always add up to 90°.','Mixes up the property'],['An acute and an obtuse angle with parallel sides are equal.','Mixes up the property'],['Two acute angles with perpendicular sides add up to 180°.','Mixes up the property']]};
+
+/* ================= Темы глав 2 и 3 ================= */
+var MODS_EXTRA=[
+ {id:'g8',ch:2,par:'§8',title:'Triangles',sub:'Parts, perimeter, congruent triangles',gen:gG8},
+ {id:'g9',ch:2,par:'§9',title:'Congruence: SAS and ASA',sub:'Two sides and an angle | a side and two angles',gen:gG9,key:true},
+ {id:'g10',ch:2,par:'§10',title:'Altitude, median, angle bisector',sub:'Three special segments in a triangle',gen:gG10},
+ {id:'g11',ch:2,par:'§11',title:'Isosceles triangle',sub:'Equal sides, base, base angles',gen:gG11,key:true},
+ {id:'g12',ch:2,par:'§12',title:'Tests for an isosceles triangle',sub:'Equal angles | altitude, bisector, median',gen:gG12},
+ {id:'g13',ch:2,par:'§13',title:'Congruence: SSS',sub:'Three sides',gen:gG13},
+ {id:'g14',ch:2,par:'§14',title:'Perpendicular bisector',sub:'Equidistant from the ends of a segment',gen:gG14},
+ {id:'g15',ch:3,par:'§15',title:'Tests for parallel lines',sub:'Alternate, corresponding and co-interior angles',gen:gG15,key:true},
+ {id:'g16',ch:3,par:'§16',title:'The parallel axiom',sub:'Only one parallel line, and what follows',gen:gG16},
+ {id:'g17',ch:3,par:'§17',title:'Properties of parallel lines',sub:'Angles on parallel lines and a transversal',gen:gG17,key:true},
+ {id:'g18',ch:3,par:'§18*',title:'Angles with parallel and perpendicular sides',sub:'Equal or adding up to 180°',gen:gG18}
+];
+var LESSONS_EXTRA={
+ g8:{rule:'A triangle is a shape made of three points (vertices) not on one line and three segments (sides). Its perimeter is the sum of the side lengths.<br>Congruent triangles fit exactly on top of each other: corresponding sides and angles are equal. Equal angles are opposite equal sides.',
+  pic:triFig({kind:'sc',sides:['AB','BC','CA'],ang:['∠A','∠B','∠C']}),picNote:'Vertices A, B, C; sides AB, BC, CA; angles A, B, C.',
+  ex:[['Sides 5, 6 and 7 cm','Perimeter: 5 + 6 + 7 = 18 cm.'],['△ABC ≅ △MNK, AB = 7 cm','The corresponding side MN is also 7 cm.'],['Sides in the ratio 2 : 3 : 4, perimeter 36 cm','One part: 36 ÷ 9 = 4 cm, sides 8, 12 and 16 cm.']],
+  trap:'Mistake: mixing up corresponding vertices. In △ABC ≅ △MNK vertex A matches M, B matches N, C matches K.'},
+ g9:{rule:'SAS: if two sides and the angle between them in one triangle equal those in another, the triangles are congruent.<br>ASA: if a side and the two angles next to it in one triangle equal those in another, the triangles are congruent.<br>In congruent triangles all other corresponding parts are equal too.',
+  pic:crossSegFig(),picNote:'AO = OB, CO = OD, ∠AOC = ∠BOD (vertically opposite), so △AOC ≅ △BOD and AC = BD.',
+  ex:[['AO = OB, CO = OD, AC = 6 cm','△AOC ≅ △BOD (SAS), BD = 6 cm.'],['AB = MN, ∠A = ∠M, ∠B = ∠N','Congruent by ASA.'],['△ABC = △MNK, ∠B = 40°','∠N = 40°.']],
+  trap:'Mistake: using SAS when the angle is not between the equal sides. "Two sides and an angle not between them" is not enough.'},
+ g10:{rule:'A median joins a vertex to the midpoint of the opposite side. An angle bisector cuts an angle in half. An altitude is a perpendicular from a vertex to the line of the opposite side.<br>A triangle has three medians, three angle bisectors and three altitudes.',
+  pic:triFig({kind:'sc',extra:{v:1,t:'median',n:'M'}}),picNote:'BM is a median: AM = MC.',
+  ex:[['M is the midpoint of AC = 14 cm','AM = MC = 7 cm.'],['BD bisects an angle of 70°','∠ABD = ∠DBC = 35°.'],['BH is an altitude','∠BHC = 90°.']],
+  trap:'Mistake: thinking an altitude always cuts the side in half. That is true only in an isosceles triangle, for the altitude to the base.'},
+ g11:{rule:'An isosceles triangle has two equal sides. The third side is the base.<br>Properties: the base angles are equal; the angle bisector to the base is also the median and the altitude. An equilateral triangle has all sides equal and is also isosceles.',
+  pic:triFig({kind:'iso',extra:{v:1,t:'bis',n:'D'},ticks:[[0,1],[1,1]]}),picNote:'AB = BC. BD is bisector, median and altitude: AD = DC, BD ⟂ AC.',
+  ex:[['Equal sides 7 cm, base 4 cm','Perimeter: 7 + 7 + 4 = 18 cm.'],['∠A = 50° at the base','∠C = 50°.'],['Perimeter 20 cm, base 6 cm','Equal side: (20 − 6) ÷ 2 = 7 cm.']],
+  trap:'Mistake: dividing the perimeter by 3 in an isosceles triangle. Only two sides are equal.'},
+ g12:{rule:'Tests for an isosceles triangle: if two angles are equal, it is isosceles (the sides opposite them are equal).<br>If an altitude is also a bisector, or an altitude is a median, or a median is a bisector, the triangle is isosceles.',
+  pic:triFig({kind:'sc',ang:['α',null,'α']}),picNote:'∠A = ∠C, so BA = BC.',
+  ex:[['∠A = ∠C, AB = 8 cm','BC = AB = 8 cm.'],['Median BD is an altitude, AC = 12 cm','AB = BC; AD = 6 cm.'],['Bisector BD is an altitude','The triangle is isosceles.']],
+  trap:'Mistake: thinking the sides next to equal angles are equal. It is the sides opposite equal angles that are equal.'},
+ g13:{rule:'SSS congruence: if three sides of one triangle equal three sides of another, the triangles are congruent.<br>That is why a triangle is a rigid shape: its side lengths fix its form.',
+  pic:triFig({kind:'sc',sides:['a','b','c']}),picNote:'Three equal sides fix the triangle.',
+  ex:[['AB = CD, BC = AD, AC is shared','△ABC ≅ △CDA (SSS).'],['Sides 4, 5, 6 and 6, 4, 5 cm','The triangles are congruent, both perimeters are 15 cm.'],['A diagonal splits the quadrilateral','If opposite sides are equal, you get congruent triangles.']],
+  trap:'Mistake: thinking three equal angles are enough for congruence. You need sides.'},
+ g14:{rule:'The perpendicular bisector of a segment is the line at right angles to it through its midpoint.<br>Every point on it is equidistant from the ends of the segment. A point equidistant from the ends lies on it. The perpendicular bisectors of a triangle\'s sides meet at one point, the circumcentre.',
+  pic:bisFig('P'),picNote:'PA = PB, AM = MB, PM ⟂ AB.',
+  ex:[['PA = 9 cm, P on the perpendicular bisector','PB = 9 cm.'],['AB = 12 cm','AM = 6 cm.'],['OA = 5 cm, O is the circumcentre','OB = OC = 5 cm.']],
+  trap:'Mistake: treating a perpendicular bisector as any perpendicular. It must pass through the midpoint.'},
+ g15:{rule:'Alternate, corresponding and co-interior angles are formed when a transversal crosses two lines.<br>The lines are parallel if any one of these holds: alternate angles are equal; corresponding angles are equal; co-interior angles add up to 180°.',
+  pic:transFig({par:1}),picNote:'Alternate: ∠3 and ∠5, ∠4 and ∠6. Corresponding: ∠1 and ∠5, ∠2 and ∠6, ∠3 and ∠7, ∠4 and ∠8. Co-interior: ∠4 and ∠5, ∠3 and ∠6.',
+  ex:[['∠3 = 70°, ∠5 = 70°','Alternate angles are equal, so a ∥ b.'],['∠4 = 110°, ∠5 = 70°','Co-interior angles add up to 180°, so a ∥ b.'],['∠1 = 60°, ∠5 = 65°','Corresponding angles are not equal, so the lines are not parallel.']],
+  trap:'Mistake: thinking co-interior angles on parallel lines are equal. They add up to 180°.'},
+ g16:{rule:'Parallel axiom: through a point not on a line there is only one line parallel to it.<br>It follows that two lines parallel to a third are parallel to each other. A line crossing one of two parallel lines crosses the other. A line perpendicular to one of two parallel lines is perpendicular to the other.',
+  pic:null,ex:[['a ∥ c and b ∥ c','So a ∥ b.'],['a ∥ b, c ⟂ a','So c ⟂ b.'],['4 lines are parallel to one line','Among them there are 4 × 3 ÷ 2 = 6 parallel pairs.']],
+  trap:'Mistake: thinking several parallel lines can pass through one point off a line. There is only one.'},
+ g17:{rule:'If a transversal crosses two parallel lines, alternate angles are equal, corresponding angles are equal and co-interior angles add up to 180°.<br>These are the converses of the tests for parallel lines.',
+  pic:transFig({par:1,labels:{2:'α',6:'α'}}),picNote:'When a ∥ b: ∠2 = ∠6 = α (corresponding), ∠4 = ∠6 (alternate), ∠4 + ∠5 = 180° (co-interior).',
+  ex:[['a ∥ b, ∠3 = 110°','∠5 = 110° (alternate), ∠4 = 70° (adjacent to ∠3).'],['a ∥ b, ∠4 = 65°','∠6 = 65° (alternate), ∠5 = 115° (co-interior with ∠4).'],['Co-interior angles 2 : 3','Parts: 180° ÷ 5 = 36°; angles 72° and 108°.']],
+  trap:'Mistake: using the property on lines that are not parallel. Alternate angles are equal only when a ∥ b.'},
+ g18:{rule:'If the sides of two angles are parallel, the angles are equal (both acute or both obtuse) or add up to 180° (one acute, one obtuse).<br>The same is true for angles with perpendicular sides.',
+  pic:null,ex:[['Acute angle 40°, sides parallel, the other angle is acute','It is 40°.'],['Acute angle 40°, sides parallel, the other angle is obtuse','180° − 40° = 140°.'],['Sides perpendicular, both angles acute','The angles are equal.']],
+  trap:'Mistake: thinking such angles are always equal. If one is acute and the other obtuse, they add up to 180°.'}
+};
+/* ================= Теория для тренажёра (мультивыбор) ================= */
+THEORY.g1={q:'Tick all the true statements.',steps:'The perimeter of a polygon is the sum of its side lengths. A right angle is 90°, a straight angle 180°. The area of a rectangle is the product of adjacent sides.',
+ T:['The perimeter of a polygon is the sum of all its side lengths.','A right angle is 90°.','A straight angle is 180°.','All sides of a square are equal.','Opposite sides of a rectangle are equal.','The area of a rectangle is the product of two adjacent sides.'],
+ F:[['The perimeter of a rectangle is the product of its adjacent sides.','Mixes up perimeter and area'],['Area is measured in centimetres.','Mixes up units'],['A straight angle is 360°.','Mixes up types of angle'],['An acute angle is bigger than a right angle.','Mixes up types of angle'],['A square has only two equal sides.','Mixes up square and rectangle'],['The perimeter of a square with side a is a × a.','Mixes up perimeter and area'],['A right angle is 180°.','Mixes up types of angle']]};
+THEORY.g2={q:'Tick all the true statements.',steps:'Point, line and plane are basic objects and are not defined. Axioms are accepted without proof, theorems are proved.',
+ T:['Point, line and plane are the basic objects of geometry, accepted without definition.','An axiom is a statement accepted without proof.','A theorem must be proved using axioms and theorems already proved.','Plane geometry studies shapes lying in one plane.','A cube is studied in solid geometry.','Congruent shapes can be placed exactly on top of each other.','Only one straight line passes through two points.'],
+ F:[['Every geometric object, including a point, must be defined.','Mixes up basic ideas'],['A theorem is accepted without proof.','Mixes up axioms and theorems'],['A triangle is studied in solid geometry.','Mixes up plane and solid geometry'],['Exactly two straight lines can be drawn through two points.','Doesn\'t know the line axiom'],['Congruent shapes must be different sizes.','Misunderstands congruence'],['A circle belongs to solid geometry.','Mixes up plane and solid geometry'],['An axiom is always proved using theorems.','Mixes up axioms and theorems']]};
+THEORY.g3={q:'Tick all the true statements.',steps:'A line is infinite in both directions, a ray in one, a line segment has two endpoints. Of three points on a line, one lies between the other two.',
+ T:['A line has no ends.','A ray has a starting point and goes on for ever in one direction.','A line segment is bounded by two endpoints.','Of three points on a line, exactly one lies between the other two.','If point C lies on segment AB, then AC + CB = AB.','The midpoint splits a segment into two equal segments.','A polyline is made of links joined end to end.','The length of a polyline is the sum of the lengths of its links.'],
+ F:[['A ray has two starting points.','Mixes up ray and line'],['Only one straight line can be drawn through one point.','Doesn\'t know the properties of a line'],['The length of a segment can be negative.','Mixes up properties of length'],['If C lies on segment AB, then AC = CB.','Mixes up a point and the midpoint'],['A line has a midpoint.','Mixes up line and segment'],['The length of a polyline equals its longest link.','Mixes up polyline length'],['A line segment has infinite length.','Mixes up segment and line']]};
+THEORY.g4={q:'Tick all the true statements.',steps:'A circle is a curve whose points are all the same distance from the centre. A diameter is a chord through the centre, twice the radius.',
+ T:['All points of a circle are the same distance from its centre.','A radius joins the centre to a point on the circle.','A diameter equals two radii.','The diameter is the longest chord of a circle.','A chord joins two points on a circle.','A disc is the part of the plane inside a circle.','All radii of a circle are equal.'],
+ F:[['The centre lies on the circle.','Mixes up the centre and points on the circle'],['The radius is twice the diameter.','Mixes up radius and diameter'],['Every chord passes through the centre.','Mixes up chord and diameter'],['A circle is a part of the plane including the points inside.','Mixes up circle and disc'],['Only one circle can be drawn through two points.','Doesn\'t know the properties of a circle'],['The diameter is shorter than the radius.','Mixes up radius and diameter'],['A chord can be longer than the diameter.','Mixes up chord and diameter']]};
+THEORY.g5={q:'Tick all the true statements.',steps:'An acute angle is less than 90°, an obtuse angle is between 90° and 180°, a right angle is 90°, a straight angle is 180°. A bisector cuts an angle in half.',
+ T:['An acute angle is less than 90°.','An obtuse angle is more than 90° but less than 180°.','A straight angle is 180°.','A bisector divides an angle into two equal angles.','A degree is one hundred and eightieth of a straight angle.','There are 60 minutes in a degree.','If a ray lies inside an angle, the angle equals the sum of the two angles it makes.'],
+ F:[['An obtuse angle is less than 90°.','Mixes up types of angle'],['A right angle is 180°.','Mixes up types of angle'],['There are 100 minutes in a degree.','Mixes up units'],['A bisector divides an angle into two unequal angles.','Misunderstands the bisector'],['An acute angle can equal 90°.','Mixes up types of angle'],['A straight angle is 90°.','Mixes up types of angle'],['An angle can measure a negative number of degrees.','Mixes up properties of angles']]};
+THEORY.g6={q:'Tick all the true statements.',steps:'Adjacent angles on a straight line add up to 180°. Vertically opposite angles are equal. The bisectors of adjacent angles are perpendicular.',
+ T:['Adjacent angles on a straight line add up to 180°.','Vertically opposite angles are equal.','Adjacent angles share a side, and their other sides form a straight line.','If adjacent angles are equal, each is a right angle.','Two intersecting lines form two pairs of vertically opposite angles.','The bisectors of adjacent angles are perpendicular.','An angle adjacent to an acute angle is obtuse.'],
+ F:[['Adjacent angles are always equal.','Mixes up adjacent and vertically opposite angles'],['Vertically opposite angles add up to 180°.','Mixes up adjacent and vertically opposite angles'],['An angle adjacent to a right angle is acute.','Mixes up types of angle'],['Vertically opposite angles add up to 180°.','Mixes up adjacent and vertically opposite angles'],['An angle adjacent to an obtuse angle is obtuse.','Mixes up types of angle'],['Adjacent angles add up to 360°.','Mixes up the sum of adjacent angles'],['Adjacent angles have no common side.','Mixes up the definition of adjacent angles']]};
+THEORY.g7={q:'Tick all the true statements.',steps:'Two lines that cross at right angles are perpendicular. Through a point on a line there is only one perpendicular to it.',
+ T:['Lines are perpendicular if they form a right angle where they cross.','If one angle at an intersection is a right angle, all four are right angles.','Through any point on a line only one perpendicular to it can be drawn.','Through a point not on a line only one perpendicular to it can be drawn.','Perpendicular lines form four right angles.','The bisector of a right angle makes 45° with its sides.'],
+ F:[['Perpendicular lines never intersect.','Mixes up perpendicular and parallel'],['Two perpendiculars to a line can be drawn through a point on it.','Doesn\'t know the property of a perpendicular'],['Perpendicular lines form an angle of 45°.','Mixes up the angle size'],['If one angle where lines cross is 60°, the lines are perpendicular.','Doesn\'t know the test'],['Perpendicular lines form only two right angles.','Doesn\'t know the property'],['The angle between perpendicular lines is 180°.','Mixes up the angle size']]};
+
+/* ================= Темы ================= */
+var MODS=[
+ {id:'g1',ch:1,par:'§1',title:'Recap: perimeter, area, angles',sub:'Year 5–6 material you will need for geometry',gen:gG1},
+ {id:'g2',ch:1,par:'§2',title:'What geometry studies',sub:'Basic objects, axioms, theorems, plane and solid geometry',gen:gG2},
+ {id:'g3',ch:1,par:'§3',title:'Line, ray, line segment, polyline',sub:'Segment length, midpoint, perimeter, polyline',gen:gG3,key:true},
+ {id:'g4',ch:1,par:'§4',title:'Circle and disc',sub:'Radius, diameter, chord, touching circles',gen:gG4},
+ {id:'g5',ch:1,par:'§5',title:'Angle. Types of angle',sub:'Measuring, bisector, acute, right and obtuse angles',gen:gG5,key:true},
+ {id:'g6',ch:1,par:'§6',title:'Adjacent and vertically opposite angles',sub:'Adjacent add up to 180°, vertically opposite are equal',gen:gG6,key:true},
+ {id:'g7',ch:1,par:'§7',title:'Perpendicular lines',sub:'Right angle, perpendicular, angles at an intersection',gen:gG7}
+];
+MODS=MODS.concat(MODS_EXTRA);
+function modOf(id){for(var i=0;i<MODS.length;i++)if(MODS[i].id===id)return MODS[i]}
+var CHAPS=[
+ {n:1,title:'Basic ideas of geometry',ready:true},
+ {n:2,title:'Congruent triangles',ready:true},
+ {n:3,title:'Parallel lines',ready:true},
+ {n:4,title:'Angles in a triangle',ready:false,list:'Angle sum | Exterior angle | Sides and angles | Triangle inequality | Right-angled triangles | Angle bisector | The 30° angle | Distance between parallel lines'},
+ {n:5,title:'Constructions',ready:false,list:'Triangle from three sides | Bisecting an angle and a segment | Perpendicular | Locus'}
+];
+/* планы диагностики и итогового теста по главам; draw — темы, где одно задание выполняется рисованием */
+var PLANS={
+ 1:{diag:['g1','g2','g3','g3','g4','g4','g5','g5','g5','g6','g6','g6','g7','g7'],final:{g1:1,g2:2,g3:4,g4:3,g5:4,g6:4,g7:2},ddraw:['g3','g5','g7'],fdraw:['g1','g3','g5','g6','g7']},
+ 2:{diag:['g8','g8','g9','g9','g9','g10','g10','g11','g11','g11','g12','g12','g13','g14'],final:{g8:2,g9:4,g10:3,g11:4,g12:3,g13:2,g14:2},ddraw:[],fdraw:[]},
+ 3:{diag:['g15','g15','g15','g16','g16','g17','g17','g17','g17','g18','g18','g15'],final:{g15:6,g16:3,g17:8,g18:3},ddraw:[],fdraw:[]}
+};
+/* ================= Уроки ================= */
+var LESSONS={
+ g1:{rule:'The perimeter of a polygon is the sum of all its sides. For a rectangle P = 2 × (a + b), for a square P = 4a. The area of a rectangle is S = a × b.<br>A right angle is 90°, a straight angle 180°, a full turn 360°.',
+  pic:null,ex:[['Rectangle perimeter 20 cm, one side 6 cm','a + b = 20 ÷ 2 = 10, the other side is 10 − 6 = 4 cm.'],['A square with side 7 cm','P = 4 × 7 = 28 cm, S = 7 × 7 = 49 cm².'],['One third of a straight angle','180° ÷ 3 = 60°.']],
+  trap:'Mistake: taking the perimeter of a rectangle as a + b. The perimeter includes all four sides.'},
+ g2:{rule:'The basic objects of geometry are the point, the line and the plane. They are not defined; we describe their properties.<br>An axiom is a property accepted without proof. For example, exactly one straight line passes through any two points.<br>A theorem is a statement that is proved. Plane geometry studies shapes in a plane, solid geometry studies shapes in space.',
+  pic:solidFig('cube'),picNote:'A cube: 8 vertices, 12 edges, 6 faces. Hidden edges are drawn dashed.',
+  ex:[['How many segments have both ends at 5 points on a line?','Each pair of points gives a segment: 5 × 4 ÷ 2 = 10.'],['Surface area of a cube with edge 3 cm','6 faces, each 3 × 3 = 9: 6 × 9 = 54 cm².'],['Is a cube plane or solid geometry?','A cube does not lie in one plane, so it is solid geometry.']],
+  trap:'Mistake: counting segments AB and BA as different. They are the same segment.'},
+ g3:{rule:'A line is infinite in both directions. A ray has a starting point and is infinite one way. A line segment has two endpoints.<br>If point C lies on segment AB, then AC + CB = AB. The midpoint splits a segment into two equal parts.<br>A polyline is made of links; its length is the sum of their lengths. The perimeter of a polygon is the sum of its sides.',
+  pic:lineFig(['A','C','B'],[5,3],['5 cm','3 cm'],'8 cm'),picNote:'AC + CB = AB: 5 + 3 = 8.',
+  ex:[['AC = 4 cm, CB = 7 cm','AB = 4 + 7 = 11 cm.'],['M is the midpoint of AB, AM = 6 cm','AB = 2 × 6 = 12 cm.'],['Polyline with links 3, 5 and 4 cm','3 + 5 + 4 = 12 cm.']],
+  trap:'Mistake: adding instead of subtracting to find part of a segment: if AB = 10 and AC = 4, then CB = 10 − 4 = 6.'},
+ g4:{rule:'A circle is a curve whose points are all the same distance from the centre. A disc is the part of the plane inside it.<br>A radius joins the centre to a point on the circle. A chord joins two points on it. A diameter is a chord through the centre: d = 2r. It is the longest chord.<br>Circles touch externally when the distance between centres equals the sum of the radii, and internally when it equals their difference.',
+  pic:circFig([{n:'A',a:180},{n:'B',a:0}],[['A','B','diameter']]),picNote:'Diameter AB passes through centre O and equals two radii.',
+  ex:[['Diameter 14 cm','Radius: 14 ÷ 2 = 7 cm.'],['Radii 3 cm and 5 cm, touching externally','Distance between centres: 3 + 5 = 8 cm.'],['Radii 9 cm and 4 cm, touching internally','Distance between centres: 9 − 4 = 5 cm.']],
+  trap:'Mistake: mixing up radius and diameter. The diameter is always twice the radius.'},
+ g5:{rule:'An angle is formed by two rays with a common starting point. It is measured in degrees: a straight angle is 180°.<br>An acute angle is less than 90°, a right angle is 90°, an obtuse angle is between 90° and 180°, a straight angle is 180°. There are 60 minutes in a degree: 1° = 60′.<br>If a ray lies inside an angle, the angle is the sum of the two parts. A bisector cuts an angle in half.',
+  pic:angFig([{d:0,n:'A'},{d:40,n:'B'},{d:80,n:'C'}],[{a:0,b:40,r:50,eq:1},{a:40,b:80,r:50,eq:1},{a:0,b:80,r:90,l:'80°'}]),picNote:'OB bisects angle AOC: ∠AOB = ∠BOC = 40°.',
+  ex:[['∠AOB = 35°, ∠BOC = 50°','∠AOC = 35° + 50° = 85°.'],['Bisecting an angle of 76°','Each angle is 76° ÷ 2 = 38°.'],['2° 15′ in minutes','2 × 60 + 15 = 135′.']],
+  trap:'Mistake: thinking there are 100 minutes in a degree. There are 60, as in an hour.'},
+ g6:{rule:'Adjacent angles share a side and their other sides form a straight line. They add up to 180°.<br>Vertically opposite angles are formed by two intersecting lines: the sides of one extend the sides of the other. They are equal.<br>The bisectors of adjacent angles are perpendicular.',
+  pic:crossFig(55),picNote:'∠1 and ∠3 are vertically opposite, so equal. ∠1 and ∠2 are adjacent: ∠2 = 180° − ∠1.',
+  ex:[['One of two adjacent angles is 70°','The other: 180° − 70° = 110°.'],['∠1 = 55°, find the vertically opposite ∠3','∠3 = 55°.'],['Adjacent angles in the ratio 1 : 2','Three parts make 180°: 60° and 120°.']],
+  trap:'Mistake: thinking adjacent angles are equal. Vertically opposite angles are equal; adjacent ones add up to 180°.'},
+ g7:{rule:'Two lines are perpendicular if they form a right angle (90°) where they cross. Then all four angles are right angles.<br>Through any point on a line there is only one perpendicular to it. The bisector of a right angle makes 45° with its sides.',
+  pic:angFig([{d:0,n:'A',ext:1},{d:90,n:'B',ext:1}],[{a:0,b:90,r:22,right:1},{a:90,b:180,r:22,right:1},{a:180,b:270,r:22,right:1},{a:270,b:360,r:22,right:1}]),picNote:'If one angle is a right angle, the other three are too.',
+  ex:[['∠AOB = 90°, ray OC inside, ∠AOC = 25°','∠COB = 90° − 25° = 65°.'],['Bisector of a right angle','90° ÷ 2 = 45°.'],['One of four angles is a right angle','The other three are 90° too; the three add up to 270°.']],
+  trap:'Mistake: making up to 180° instead of 90°. A right angle is 90°.'}
+};
+Object.keys(LESSONS_EXTRA).forEach(function(k){LESSONS[k]=LESSONS_EXTRA[k]});
+function fmtEx(s){return s}
+
+/* ================= Прохождение ================= */
+function progress(){
+  var p={diag:{},final:{},passed:{},best:{},lastCheck:{},train:{}};
+  st.events.forEach(function(e){
+    if(e.kind==='diag'){var c=e.mod||'c1';if(!p.diag[c]||e.ts>p.diag[c].ts)p.diag[c]=e}
+    if(e.kind==='module'){p.best[e.mod]=Math.max(p.best[e.mod]||0,e.score);if(e.passed)p.passed[e.mod]=true;if(!p.lastCheck[e.mod]||e.ts>p.lastCheck[e.mod].ts)p.lastCheck[e.mod]=e}
+    if(e.kind==='train'){if(!p.train[e.mod]||e.ts>p.train[e.mod])p.train[e.mod]=e.ts}
+    if(e.kind==='final'){var c2=e.mod||'c1';if(!p.final[c2]||e.score>p.final[c2].score)p.final[c2]=e}
+  });
+  return p;
+}
+var TRAIN_N=12;
+/* после проваленной проверки пересдача закрыта, пока не пройден тренажёр */
+function checkLocked(id,p){var lc=p.lastCheck[id];return !!lc&&!lc.passed&&!(p.train[id]&&p.train[id]>lc.ts)}
+function modStatus(id,p){
+  if(p.passed[id])return 'ok';
+  var d=p.diag['c'+modOf(id).ch];
+  if(d)return (d.need||[]).indexOf(id)>=0?'need':'fine';
+  return '';
+}
+function nextStep(p){
+  for(var k=0;k<CHAPS.length;k++){
+    var c=CHAPS[k];if(!c.ready)continue;
+    var ms=MODS.filter(function(m){return m.ch===c.n}),d=p.diag['c'+c.n],left=ms.filter(function(m){return !p.passed[m.id]});
+    if(!left.length&&p.final['c'+c.n])continue;
+    if(!d&&left.length===ms.length)return {text:'Start with the diagnostic test for Chapter '+c.n+': «'+c.title+'". It shows which topics to revise.',btn:'Diagnostic test, Chapter '+c.n,act:'diag',ch:c.n};
+    if(left.length){
+      var need=(d&&d.need||[]).filter(function(id){return !p.passed[id]});
+      need.sort(function(a,b){return MODS.findIndex(function(m){return m.id===a})-MODS.findIndex(function(m){return m.id===b})});
+      var nm=need.length?need[0]:left[0].id;
+      return {text:(need.length?'Next topic: ':'Next in order: ')+modOf(nm).title+(need.length?'. You made mistakes here in the diagnostic test.':'.'),btn:'Open the topic',act:'mod',mod:nm};
+    }
+    return {text:'All topics in Chapter '+c.n+' are done. You can take the final test.',btn:'Final test, Chapter '+c.n,act:'final',ch:c.n};
+  }
+  return {text:'All available topics are done. More chapters will come later.',btn:'Retake the diagnostic test',act:'diag',ch:1};
+}
+function buildTasks(kind,modId){
+  var items=[],i,ch,pl;
+  if(kind==='check'){for(i=0;i<CHECK_N;i++)items.push([modId,typedGen(modId)]);var d=drawGen(modId);if(d)items[CHECK_N-1]=[modId,d]}
+  else{ch=+String(modId).replace('c','');pl=PLANS[ch];
+    if(kind==='diag'){pl.diag.forEach(function(id){items.push([id,typedGen(id)])});
+      pl.ddraw.forEach(function(id){var k=-1;items.forEach(function(x,n){if(x[0]===id)k=n});if(k>=0)items[k]=[id,drawGen(id)]})}
+    if(kind==='final'){Object.keys(pl.final).forEach(function(id){for(var k=0;k<pl.final[id];k++)items.push([id,typedGen(id)])});
+      pl.fdraw.forEach(function(id){var k=-1;items.forEach(function(x,n){if(k<0&&x[0]===id)k=n});if(k>=0)items[k]=[id,drawGen(id)]});
+      items=shuffle(items)}}
+  return items.map(function(x){return x[1]});
+}
+function startRun(kind,modId){
+  var tasks=kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId);
+  st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],phase:'ask',fb:null,input:'',picked:null,sel:[]};
+  st.view='run';render();window.scrollTo(0,0);
+}
+function runTitle(r){
+  var cn=r.mod&&/^c\d/.test(r.mod)?' of Chapter '+r.mod.slice(1):'';
+  return r.kind==='diag'?'Diagnostic test'+cn:r.kind==='final'?'Final test'+cn:r.kind==='check'?'Check: '+modOf(r.mod).title:'Practice: '+modOf(r.mod).title;
+}
+
+/* ================= Состояние ================= */
+/* Настройка отправки результата: адрес прокси (Cloudflare Worker). Пусто — только кнопки Telegram и «Скопировать». */
+var CFG={endpoint:''};
+var st={view:'home',tab:'play',db:null,user:null,uid:null,isOwner:/(^|[#&])parent($|&)/.test(location.hash),canWrite:null,
+  events:[],allEvents:[],run:null,mod:null,saveMsg:''};
+var LS='geom_en_events_v1';
+function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
+function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
+var app=document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+
+/* Прогресс из событий */
+/* ================= Запись событий ================= */
+async function saveEvent(ev){
+  ev.uid='local';ev.ts=Date.now();
+  st.events.push(ev);
+  lsWrite(lsRead().concat([ev]));
+  st.saveMsg='';
+  if(!CFG.endpoint){st.saveMsg='local';return}
+  try{
+    var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},10000);
+    var r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:reportText(ev)}),signal:ac.signal});
+    clearTimeout(tm);
+    st.saveMsg=r.ok?'sent':'fail';
+  }catch(e){st.saveMsg='fail'}
+}
+
+/* ================= Ранеры заданий ================= */
+var CHECK_N=8,CHECK_PASS=6; /* проверка темы: заданий и сколько верных нужно для зачёта */
+
+/* ================= Отрисовка ================= */
+function render(){
+  if(st.view==='home')return st.tab==='parent'?renderParent():renderHome();
+  if(st.view==='lesson')return renderLesson();
+  if(st.view==='run')return renderRun();
+  if(st.view==='summary')return renderSummary();
+}
+function header(){
+  var h='<div class="top"><div class="brand">Geometry 7<small>Year 7 course</small></div>';
+  if(st.isOwner&&st.view==='home')h+='<div class="tabs"><button class="tab" data-tab="play" aria-current="'+(st.tab==='play')+'">Lessons</button><button class="tab" data-tab="parent" aria-current="'+(st.tab==='parent')+'">Results</button></div>';
+  return h+'</div>';
+}
+function bindHeader(){
+  app.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){st.tab=b.dataset.tab;render()}});
+}
+
+/* Словарик: английский термин и русский перевод */
+var TERMS={"g1": [["perimeter", "периметр"], ["area", "площадь"], ["rectangle", "прямоугольник"], ["square", "квадрат"], ["right angle", "прямой угол"], ["straight angle", "развёрнутый угол"]], "g2": [["axiom", "аксиома"], ["theorem", "теорема"], ["proof", "доказательство"], ["plane", "плоскость"], ["vertex (vertices)", "вершина"], ["edge", "ребро"], ["face", "грань"], ["cuboid", "параллелепипед"]], "g3": [["line", "прямая"], ["ray", "луч"], ["line segment", "отрезок"], ["endpoint", "конец отрезка"], ["midpoint", "середина"], ["polyline", "ломаная"], ["length", "длина"]], "g4": [["circle", "окружность"], ["disc", "круг"], ["centre", "центр"], ["radius (radii)", "радиус"], ["diameter", "диаметр"], ["chord", "хорда"], ["touch", "касаться"]], "g5": [["angle", "угол"], ["acute", "острый"], ["obtuse", "тупой"], ["bisector", "биссектриса"], ["degree", "градус"], ["clock face", "циферблат"]], "g6": [["adjacent angles", "смежные углы"], ["vertically opposite angles", "вертикальные углы"], ["intersect", "пересекаться"]], "g7": [["perpendicular", "перпендикуляр, перпендикулярный"], ["right angle", "прямой угол"]], "g8": [["triangle", "треугольник"], ["side", "сторона"], ["vertex", "вершина"], ["congruent", "равный (о фигурах)"], ["corresponding sides", "соответственные стороны"]], "g9": [["SAS (side-angle-side)", "первый признак равенства"], ["ASA (angle-side-angle)", "второй признак равенства"], ["included angle", "угол между сторонами"]], "g10": [["altitude", "высота"], ["median", "медиана"], ["angle bisector", "биссектриса"]], "g11": [["isosceles", "равнобедренный"], ["equilateral", "равносторонний"], ["base", "основание"], ["base angles", "углы при основании"], ["apex", "вершина"]], "g12": [["property", "свойство"], ["test / condition", "признак"], ["opposite side", "противолежащая сторона"]], "g13": [["SSS (side-side-side)", "третий признак равенства"], ["rigid shape", "жёсткая фигура"], ["shared side", "общая сторона"]], "g14": [["perpendicular bisector", "серединный перпендикуляр"], ["equidistant", "равноудалённый"], ["circumcentre", "центр описанной окружности"]], "g15": [["parallel lines", "параллельные прямые"], ["transversal", "секущая"], ["alternate angles", "накрест лежащие углы"], ["corresponding angles", "соответственные углы"], ["co-interior angles", "односторонние углы"]], "g16": [["parallel axiom", "аксиома параллельных"], ["through a point", "через точку"], ["exactly one", "ровно одна"]], "g17": [["converse", "обратная теорема"], ["supplementary (add up to 180°)", "в сумме 180°"]], "g18": [["respectively", "соответственно"], ["acute / obtuse", "острый / тупой"]]};
+function glossRows(a){return '<table class="gl"><tbody>'+a.map(function(t){return '<tr><th scope="row">'+t[0]+'</th><td lang="ru">'+t[1]+'</td></tr>'}).join('')+'</tbody></table>'}
+function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: all key words with Russian</summary>'+glossRows(a)+'</details></section>'}
+
+function renderHome(){
+  var p=progress(),ns=nextStep(p);
+  var h=header();
+  h+='<section class="sheet"><div class="next"><div class="meta">Next step</div><p>'+ns.text+'</p><div><button class="btn pen" id="nx">'+ns.btn+'</button></div></div></section>';
+  CHAPS.forEach(function(c){
+    if(c.ready){
+      var arr=MODS.filter(function(m){return m.ch===c.n}),o='<div class="mods">',d=p.diag['c'+c.n],f=p.final['c'+c.n];
+      arr.forEach(function(m){
+        var s=modStatus(m.id,p),chip=s==='ok'?'<span class="chip ok">done</span>':s==='need'?'<span class="chip need">revise</span>':s==='fine'?'<span class="chip">OK in diagnostic</span>':'';
+        if(m.key)chip='<span class="chip key">key</span> '+chip;
+        o+='<button class="mod" data-mod="'+m.id+'"><span class="n">'+m.par.replace('§','')+'</span><span class="t"><b>'+m.title+'</b><span>'+m.sub+'</span></span><span>'+chip+'</span></button>';
+      });
+      h+='<section class="sheet"><h3>Chapter '+c.n+'. '+c.title+'</h3>'+o+'</div>'+
+        '<div class="row between"><div><b>Diagnostic test</b><p class="note">'+PLANS[c.n].diag.length+' questions.'+(d?' Last time: '+d.score+' of '+d.max+'.':'')+'</p></div><button class="btn" data-dg="'+c.n+'">'+(d?'Again':'Start')+'</button></div>'+
+        '<div class="row between"><div><b>Final test</b><p class="note">'+Object.keys(PLANS[c.n].final).reduce(function(s,k){return s+PLANS[c.n].final[k]},0)+' questions, type your answers.'+(f?' Best result: '+f.score+' of '+f.max+'.':'')+'</p></div><button class="btn main" data-fn="'+c.n+'">Take the test</button></div></section>';
+    }else{
+      h+='<section class="sheet soon"><h3>Chapter '+c.n+'. '+c.title+'</h3><p class="note">Coming later. '+c.list+'.</p></section>';
+    }
+  });
+  h+=glossAll();
+  app.innerHTML=h;bindHeader();
+  document.getElementById('nx').onclick=function(){
+    if(ns.act==='diag')startRun('diag','c'+ns.ch);else if(ns.act==='final')startRun('final','c'+ns.ch);else{st.mod=ns.mod;st.view='lesson';render();window.scrollTo(0,0)}};
+  app.querySelectorAll('[data-dg]').forEach(function(b){b.onclick=function(){startRun('diag','c'+b.dataset.dg)}});
+  app.querySelectorAll('[data-fn]').forEach(function(b){b.onclick=function(){startRun('final','c'+b.dataset.fn)}});
+  app.querySelectorAll('[data-mod]').forEach(function(b){b.onclick=function(){st.mod=b.dataset.mod;st.view='lesson';render();window.scrollTo(0,0)}});
+}
+
+function renderLesson(){
+  var lock=checkLocked(st.mod,progress()),m=modOf(st.mod),L=LESSONS[m.id],arr=MODS.filter(function(x){return x.ch===m.ch}),i=arr.indexOf(m);
+  var h='<div class="top"><div class="brand">Chapter '+m.ch+'<small>'+m.par+', topic '+(i+1)+' of '+arr.length+'</small></div><button class="btn sm" id="back">All topics</button></div>';
+  h+='<section class="sheet"><div class="steps"><span class="step" aria-current="true">1 Explanation</span><span class="step">2 Practice</span><span class="step">3 Check</span></div><h2>'+m.title+'</h2>';
+  if(TERMS[m.id])h+='<div class="box"><div class="h">Key words</div>'+glossRows(TERMS[m.id])+'</div>';
+  h+='<div class="box rule"><div class="h">Rule</div><p class="math">'+L.rule+'</p></div>';
+  if(L.pic)h+='<div class="box">'+L.pic+(L.picNote?'<p class="note">'+L.picNote+'</p>':'')+'</div>';
+  h+='<div class="box"><div class="h">Worked examples</div>';
+  L.ex.forEach(function(e){h+='<p class="math"><b>'+e[0]+'</b> — '+e[1]+'</p>'});
+  h+='</div><div class="box warn"><div class="h">Common mistake</div><p>'+L.trap+'</p></div>';
+  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">Practice: '+TRAIN_N+' questions</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>Check: '+CHECK_N+' questions</button></div>';
+  h+='<p class="note">'+(lock?'The last check did not count. To retake it, first finish the practice.':'To pass the check you need this many correct answers: '+CHECK_PASS+' of '+CHECK_N+'. A parent will see the result.')+'</p></section>';
+  app.innerHTML=h;
+  document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
+  document.getElementById('tr').onclick=function(){startRun('train',m.id)};
+  document.getElementById('ck').onclick=function(){startRun('check',m.id)};
+}
+
+function renderRun(){
+  var r=st.run,t=r.tasks[r.i],total=r.tasks.length;
+  var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div>';
+  h+='<section class="sheet">';
+  if(total)h+='<div class="row between"><span class="meta">Question '+(r.i+1)+' of '+total+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+r.i+'" aria-valuemax="'+total+'"><i style="width:'+Math.round(r.i/total*100)+'%"></i></div>';
+  else h+='<span class="meta">Correct: '+r.results.filter(function(x){return x.ok}).length+' of '+r.results.length+'</span>';
+  h+='<div class="q">'+t.q+'</div>';
+  var locked=r.phase==='fb';
+  if(t.multi){
+    h+='<p class="hint">Tick all the true statements. More than one is true.</p><div class="opts multi">';
+    t.multi.forEach(function(o,k){
+      var on=!!r.sel[k],cls='opt chk',tag='';
+      if(locked){
+        if(o.ok&&on)cls+=' right';else if(!o.ok&&on)cls+=' wrong';else if(o.ok&&!on){cls+=' miss';tag='<span class="tag">missed</span>'}
+      }
+      h+='<button class="'+cls+'" data-m="'+k+'" aria-pressed="'+(on?'true':'false')+'"'+(locked?' disabled':'')+'><span class="bx">'+(on?'✓':'')+'</span><span class="lb">'+o.h+tag+'</span></button>';
+    });
+    h+='</div>';
+  }else if(t.draw){
+    h+=drawHTML(t);
+  }else if(t.choice){
+    h+='<div class="opts">';
+    t.choice.opts.forEach(function(o,k){
+      var cls='opt';if(locked){if(k===t.choice.correct)cls+=' right';else if(k===r.picked)cls+=' wrong'}
+      h+='<button class="'+cls+'" data-opt="'+k+'"'+(locked?' disabled':'')+'>'+o+'</button>';
+    });
+    h+='</div>';
+  }else{
+    var cls=locked?(r.fb.res==='ok'?' ok':' bad'):'';
+    var hint=ansHint(t);if(hint)h+='<p class="note" id="fmt">'+hint+'</p>';
+    h+='<div class="ans"><input id="in" class="'+cls.trim()+'" type="text" inputmode="'+(COARSE?'none':'text')+'" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Answer" placeholder="Answer" value="'+esc(r.input)+'"'+(locked?' disabled':'')+'>';
+    if(!locked){
+      if(COARSE){
+        var keys=['1','2','3','⌫','4','5','6','.','7','8','9','0'];
+        h+='<div class="pad">';
+        keys.forEach(function(k){
+          if(k===' ')h+='<button data-k=" " aria-label="Space">␣</button>';
+          else if(k==='pow')h+='<button class="fn" data-pow="1" aria-pressed="'+!!r.pow+'" aria-label="Power: the next digits become the exponent">xⁿ</button>';
+          else h+='<button'+(k==='⌫'||k==='−'||k==='/'?' class="fn"':'')+' data-k="'+k+'"'+(k==='⌫'?' aria-label="Delete"':'')+'>'+k+'</button>';
+        });
+        h+='</div>';
+      }else h+='';
+    }
+    h+='</div>';
+    if(!locked)h+='<div class="prev" id="pv" aria-live="polite">'+previewHTML(parseAns(r.input))+'</div>';
+  }
+  if(r.fb&&r.phase==='fb'){
+    var f=r.fb;
+    if(f.res==='ok')h+='<div class="fb ok"><b>'+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'</b></div>';
+    else h+='<div class="fb bad"><b>Not correct. '+(t.multi?'True statements: '+t.multi.filter(function(o){return o.ok}).map(function(o){return o.h}).join('; ')+'.':'Answer: '+(t.choice?t.choice.opts[t.choice.correct]:showAns(t)))+'</b>'+(f.msg?'<p>'+f.msg+'</p>':'')+'<div class="sol">'+t.steps+'</div></div>';
+  }else if(r.fb&&r.fb.res==='form')h+='<div class="fb form"><b>Almost</b><p>'+r.fb.msg+'</p></div>';
+  else if(r.fb&&r.fb.res==='invalid')h+='<div class="fb form"><b>I couldn\'t read that answer</b><p>Type the number using digits. Examples: 45, 4.5, 1,250.</p></div>';
+  h+='<div class="row">';
+  if(!locked)h+='<button class="btn main" id="go"'+(t.multi&&!r.sel.some(Boolean)?' disabled':'')+'>Submit</button>';
+  else h+='<button class="btn main" id="nxt">'+(total&&r.i===total-1?'Finish':'Next')+'</button>';
+  h+='</div>';
+  if(!locked&&!t.choice&&!t.multi&&!t.draw)h+='<p class="note">Type numbers using digits. Use a decimal point, for example 4.5.</p>';
+  h+='</section>';
+  app.innerHTML=h;
+  document.getElementById('quit').onclick=function(){
+    if(confirmQuit()){st.view=r.kind==='train'?'lesson':'home';render()}
+  };
+  bindRun();
+  var inp=document.getElementById('in');if(inp&&!locked&&!t.multi)inp.focus({preventScroll:true});
+}
+var COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+var quitArm=0;
+function confirmQuit(){
+  /* окна подтверждения в странице не работают: нужен второй клик */
+  var now=Date.now();
+  if(now-quitArm<4000)return true;
+  quitArm=now;
+  var b=document.getElementById('quit');if(b)b.textContent='Press again: results will not be saved';
+  return false;
+}
+var PRAISE=['Correct!','Excellent!','Keep it up!','Well done!','Spot on!','Great!'];
+function burst(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var box=app.querySelector('.fb.ok');if(!box)return;
+  var rc=box.getBoundingClientRect(),c=document.createElement('div'),cols=['#c4372b','#f2b01e','#2c7a4b','#2f6fd0','#8a4bc4','#e8682a'],h='',i;
+  c.className='confetti';c.setAttribute('aria-hidden','true');
+  c.style.left=Math.min(rc.left+60,innerWidth-20)+'px';c.style.top=Math.max(rc.top+10,20)+'px';
+  for(i=0;i<34;i++){
+    var a=-Math.PI*(.1+.8*Math.random()),v=90+Math.random()*150,x1=Math.cos(a)*v,y1=Math.sin(a)*v;
+    h+='<i style="background:'+cols[i%cols.length]+';--x1:'+x1.toFixed(0)+'px;--y1:'+y1.toFixed(0)+'px;--x2:'+(x1*1.3+(Math.random()-.5)*60).toFixed(0)+'px;--y2:'+(y1+170+Math.random()*120).toFixed(0)+'px;--r:'+(Math.random()*360).toFixed(0)+'deg;animation-delay:'+(Math.random()*.12).toFixed(2)+'s"></i>';
+  }
+  c.innerHTML=h;document.body.appendChild(c);setTimeout(function(){c.remove()},1500);
+}
+function submit(){
+  var r=st.run,t=r.tasks[r.i],fb;
+  if(t.multi){
+    if(!r.sel.some(Boolean))return;
+    var bad=null,miss=false;
+    t.multi.forEach(function(o,k){var on=!!r.sel[k];if(on&&!o.ok&&!bad)bad=o;if(!on&&o.ok)miss=true});
+    if(!bad&&!miss)fb={res:'ok'};
+    else fb={res:'wrong',type:bad?(bad.type||T_OTHER):'You missed a true statement',msg:bad?'You ticked a false statement.':'There are more true statements than you ticked.'};
+  }else if(t.choice){
+    if(r.picked===null)return;
+    var ok=r.picked===t.choice.correct;
+    if(ok)fb={res:'ok'};
+    else{var v=t.choice.vals[r.picked];fb=v?wrongOf(t,v):{res:'wrong',type:T_OTHER,msg:''};fb.res='wrong'}
+  }else if(t.draw){
+    fb=judgeDraw(t);
+  }else{
+    fb=judge(t,r.input);
+    if(fb.res==='invalid'||fb.res==='form'){r.fb=fb;r.phase='ask';render();return}
+  }
+  r.fb=fb;r.phase='fb';
+  r.results.push({ok:fb.res==='ok',mod:t.mod,type:fb.res==='ok'?null:(fb.type||T_OTHER)});
+  render();
+  if(fb.res==='ok')burst();
+}
+/* Enter: первое нажатие проверяет ответ, второе открывает следующее задание */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.repeat||st.view!=='run'||e.isComposing)return;
+  var t=e.target;
+  if(t&&t.tagName==='BUTTON'&&!t.hasAttribute('data-m'))return;
+  var nx=document.getElementById('nxt'),g=document.getElementById('go');
+  if(nx){e.preventDefault();nx.click()}
+  else if(g&&!g.disabled){e.preventDefault();g.click()}
+});
+function bindRun(){
+  var r=st.run;
+  if(r.tasks[r.i].draw)bindDraw(r.tasks[r.i]);
+  var inp=document.getElementById('in');
+  if(inp){
+    inp.oninput=function(){r.input=inp.value;r.fb=null;var pv=document.getElementById('pv');if(pv)pv.innerHTML=previewHTML(parseAns(r.input));
+      var old=app.querySelector('.fb');if(old)old.remove()};
+    inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)submit()}
+      else if(r.pow&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[0-9-]$/.test(e.key)){e.preventDefault();putPow(e.key)}};
+  }
+  function putPow(c){
+    var a=inp.selectionStart==null?inp.value.length:inp.selectionStart,z=inp.selectionEnd==null?a:inp.selectionEnd,ch=c==='-'?'⁻':SUPD[+c];
+    inp.value=inp.value.slice(0,a)+ch+inp.value.slice(z);inp.setSelectionRange(a+1,a+1);inp.dispatchEvent(new Event('input'))}
+  function powBtn(){app.querySelectorAll('[data-pow]').forEach(function(b){b.classList.toggle('on',!!r.pow);b.setAttribute('aria-pressed',!!r.pow)})}
+  powBtn();
+  app.querySelectorAll('[data-pow]').forEach(function(b){
+    b.onmousedown=function(e){e.preventDefault()};b.onpointerdown=function(e){e.preventDefault()};
+    b.onclick=function(){r.pow=!r.pow;powBtn();if(inp)inp.focus({preventScroll:true})}});
+  app.querySelectorAll('[data-k]').forEach(function(b){
+    b.onmousedown=function(e){e.preventDefault()};
+    b.onpointerdown=function(e){e.preventDefault()};
+    b.onclick=function(){if(!inp)return;
+      var s=inp.selectionStart==null?inp.value.length:inp.selectionStart,e2=inp.selectionEnd==null?s:inp.selectionEnd,k=b.dataset.k,pos;
+      if(r.pow&&k!=='⌫'){if(k==='−')k='⁻';else if(/^[0-9]$/.test(k))k=SUPD[+k];else{r.pow=false;powBtn()}}
+      if(k==='⌫'){
+        if(s===e2&&s>0){inp.value=inp.value.slice(0,s-1)+inp.value.slice(e2);pos=s-1}
+        else{inp.value=inp.value.slice(0,s)+inp.value.slice(e2);pos=s}
+      }else{inp.value=inp.value.slice(0,s)+k+inp.value.slice(e2);pos=s+k.length}
+      inp.focus({preventScroll:true});inp.setSelectionRange(pos,pos);inp.dispatchEvent(new Event('input'))};
+  });
+  app.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){r.picked=Number(b.dataset.opt);submit()}});
+  app.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){
+    var k=Number(b.dataset.m);r.sel[k]=!r.sel[k];
+    b.setAttribute('aria-pressed',r.sel[k]?'true':'false');b.firstChild.textContent=r.sel[k]?'✓':'';
+    var g=document.getElementById('go');if(g)g.disabled=!r.sel.some(Boolean)}});
+  var go=document.getElementById('go');if(go)go.onclick=submit;
+  var nx=document.getElementById('nxt');
+  if(nx)nx.onclick=function(){
+    var total=r.tasks.length;
+    if(total&&r.i===total-1)return finishRun();
+    r.i++;
+    r.phase='ask';r.fb=null;r.input='';r.segs=[];r.pow=false;r.picked=null;r.sel=[];render();window.scrollTo(0,0);
+  };
+}
+
+async function finishRun(){
+  var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=r.tasks.length,errors={},badMods={};
+  r.results.forEach(function(x){if(!x.ok){errors[x.type]=(errors[x.type]||0)+1;badMods[x.mod]=true}});
+  var ev={kind:r.kind==='check'?'module':r.kind,mod:r.mod||'',title:runTitle(r),score:score,max:max,errors:errors};
+  if(r.kind==='check')ev.passed=score>=CHECK_PASS;
+  if(r.kind==='diag')ev.need=Object.keys(badMods);
+  if(r.kind==='final'){ev.mark=markOf(score/max);ev.need=Object.keys(badMods)}
+  r.ev=ev;r.badMods=Object.keys(badMods);
+  st.view='summary';render();window.scrollTo(0,0);
+  await saveEvent(ev);
+  if(st.view==='summary')render();
+}
+function markOf(f){
+  return f>=.95?10:f>=.85?9:f>=.75?8:f>=.65?7:f>=.55?6:f>=.45?5:f>=.35?4:f>=.25?3:f>=.15?2:1;
+}
+
+
+function reportText(ev){
+  var d=new Date(ev.ts||Date.now()),pad=function(n){return (n<10?'0':'')+n};
+  var l=['Geometry 7. Result: '+ev.title+'.','Score: '+ev.score+' of '+ev.max+(ev.mark?', mark '+ev.mark+' out of 10':'')+'.'];
+  if(ev.kind==='module')l.push(ev.passed?'Topic passed.':'Topic not passed: you need '+CHECK_PASS+' of '+CHECK_N+'.');
+  var need=(ev.need||[]).map(function(id){return modOf(id).title});
+  if(need.length)l.push('Weak topics: '+need.join('; ')+'.');
+  var er=Object.keys(ev.errors||{}).sort(function(a,b){return ev.errors[b]-ev.errors[a]});
+  if(er.length)l.push('Mistakes: '+er.map(function(k){return k+(ev.errors[k]>1?' ×'+ev.errors[k]:'')}).join('; ')+'.');
+  l.push('Time: '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'.');
+  return l.join('\n');
+}
+function renderSummary(){
+  var r=st.run,ev=r.ev;
+  var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
+  h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
+  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. To retake it, first finish the practice: '+TRAIN_N+' questions.')+'</p>';
+  if(r.kind==='train')h+='<p>Practice finished. You can now retake the topic check.</p>';
+  if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
+  if(r.kind==='final')h+='<p class="note">The mark out of 10 is approximate.</p>';
+  var errs=Object.keys(ev.errors);
+  if(errs.length){h+='<div class="box"><div class="h">Where the mistakes were</div><div class="tags">'+errs.map(function(k){return '<span class="tag">'+esc(k)+(ev.errors[k]>1?' × '+ev.errors[k]:'')+'</span>'}).join('')+'</div></div>'}
+  if(r.kind!=='check'&&r.kind!=='train'&&r.badMods.length){h+='<div class="box"><div class="h">What to revise</div><div class="row">'+r.badMods.map(function(id){return '<button class="btn sm" data-open="'+id+'">'+modOf(id).title+'</button>'}).join('')+'</div></div>'}
+  var msg=st.saveMsg;
+  h+='<p class="note" id="sv">'+(msg==='sent'?'Result sent to your parent.':msg==='fail'?'Result not sent; it is saved on this device.':msg==='local'?'Result saved on this device.':'Saving the result…')+'</p>';
+  if(msg!=='sent')h+='<div class="box"><div class="h">Result for Dad</div><p class="note">Send your result to Dad: press "Send via Telegram".</p><pre class="rp" id="rp">'+esc(reportText(ev))+'</pre><div class="row"><a class="btn main lnk" id="tg" target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url='+encodeURIComponent(location.href.split('#')[0])+'&text='+encodeURIComponent(reportText(ev))+'">Send via Telegram</a><button class="btn sm" id="cp">Copy</button><span class="note" id="cpn"></span></div><p class="note">In Telegram choose Dad\'s contact and press Send. If Telegram did not open, copy the text and send it yourself.</p></div>';
+  h+='<div class="row">';
+  if(r.kind==='check'&&!ev.passed){h+='<button class="btn main" id="totrain">Do the practice</button><button class="btn" id="home">All topics</button>'}
+  else if(r.kind==='train'){h+='<button class="btn main" id="tolesson">Topic and check</button><button class="btn" id="home">All topics</button>'}
+  else h+='<button class="btn main" id="home">All topics</button>';
+  h+='</div></section>';
+  app.innerHTML=h;
+  document.getElementById('home').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
+  var tt=document.getElementById('totrain');if(tt)tt.onclick=function(){startRun('train',r.mod)};
+  var tl=document.getElementById('tolesson');if(tl)tl.onclick=function(){st.mod=r.mod;st.view='lesson';render();window.scrollTo(0,0)};
+  var cp=document.getElementById('cp');
+  if(cp)cp.onclick=function(){
+    var tx=reportText(ev),n=document.getElementById('cpn'),el=document.getElementById('rp');
+    function sel(){var rg=document.createRange();rg.selectNodeContents(el);var sl=getSelection();sl.removeAllRanges();sl.addRange(rg);n.textContent='The text is selected: choose Copy in the menu.'}
+    try{navigator.clipboard.writeText(tx).then(function(){n.textContent='Copied.'},sel)}catch(e){sel()}};
+  app.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){st.mod=b.dataset.open;st.view='lesson';render();window.scrollTo(0,0)}});
+}
+
+/* ================= Родитель ================= */
+function renderParent(){
+  var mine=null,evs=lsRead().sort(function(a,b){return b.ts-a.ts});
+  var kid=evs.filter(function(e){return e.uid!==mine});
+  var ids=[];evs.forEach(function(e){if(e.uid!==mine&&ids.indexOf(e.uid)<0)ids.push(e.uid)});
+  function who(uid){return uid===mine?'you':ids.length>1?'student '+(ids.indexOf(uid)+1):'student'}
+  var agg={};kid.forEach(function(e){Object.keys(e.errors||{}).forEach(function(k){agg[k]=(agg[k]||0)+e.errors[k]})});
+  var aggKeys=Object.keys(agg).sort(function(a,b){return agg[b]-agg[a]});
+  var h=header()+'<section class="sheet"><h3>Results</h3>';
+  h+='<p class="note">Only results from this device are shown here. Others arrive in Telegram.</p>';
+  h+='<div class="box"><div class="h">Most frequent mistakes</div>'+(aggKeys.length?'<div class="tags">'+aggKeys.slice(0,8).map(function(k){return '<span class="tag">'+esc(k)+' × '+agg[k]+'</span>'}).join('')+'</div>':'<p class="note">No data from the student yet.</p>')+'</div>';
+  h+='<div class="row between"><div class="meta">Stages</div><button class="btn sm" id="cp">Copy summary</button></div><div class="list">';
+  if(!evs.length)h+='<p class="note">No results yet. They will appear here after the first finished stage.</p>';
+  evs.slice(0,60).forEach(function(e){
+    var d=new Date(e.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    var st2=e.kind==='module'?(e.passed?'passed':'not passed'):e.kind==='final'?'mark '+e.mark:'';
+    var errs=Object.keys(e.errors||{});
+    h+='<div class="ev"><div class="head"><b>'+esc(e.title)+'</b><span class="note">'+d+', '+who(e.uid)+'</span></div><div>'+e.score+' of '+e.max+(st2?', '+st2:'')+'</div>'+(errs.length?'<div class="tags">'+errs.map(function(k){return '<span class="tag">'+esc(k)+(e.errors[k]>1?' × '+e.errors[k]:'')+'</span>'}).join('')+'</div>':'')+'</div>';
+  });
+  h+='</div><p class="note">Entries marked "you" are your own trial runs.</p></section>';
+  app.innerHTML=h;bindHeader();
+  document.getElementById('cp').onclick=function(){
+    var txt=kid.slice(0,15).map(function(e){return new Date(e.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' — '+e.title+': '+e.score+' of '+e.max+(Object.keys(e.errors||{}).length?'. Mistakes: '+Object.keys(e.errors).join(', '):'')}).join('\n')||'No results';
+    var b=document.getElementById('cp');
+    try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied'},function(){b.textContent='Couldn\'t copy'})}catch(e){b.textContent='Couldn\'t copy'}
+  };
+}
+
+/* ================= Запуск ================= */
+st.events=lsRead();st.allEvents=st.events.slice();
+render();
+window.addEventListener('hashchange',function(){st.isOwner=/(^|[#&])parent($|&)/.test(location.hash);if(!st.isOwner)st.tab='play';if(st.view==='home')render()});
+</script>
+</body></html>
