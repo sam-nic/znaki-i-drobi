@@ -842,10 +842,11 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 
 /* Прогресс из событий */
 function progress(){
-  var ev=st.events,p={diag:null,passed:{},best:{},final:null,svod:{}};
+  var ev=st.events,p={diag:null,passed:{},best:{},final:null,svod:{},lastCheck:{},train:{}};
   ev.forEach(function(e){
     if(e.kind==='diag'&&(!p.diag||e.ts>p.diag.ts))p.diag=e;
-    if(e.kind==='module'){p.best[e.mod]=Math.max(p.best[e.mod]||0,e.score);if(e.passed)p.passed[e.mod]=true}
+    if(e.kind==='module'){p.best[e.mod]=Math.max(p.best[e.mod]||0,e.score);if(e.passed)p.passed[e.mod]=true;if(!p.lastCheck[e.mod]||e.ts>=p.lastCheck[e.mod].ts)p.lastCheck[e.mod]=e}
+    if(e.kind==='unlock'){if(!p.train[e.mod]||e.ts>p.train[e.mod])p.train[e.mod]=e.ts}
     if(e.kind==='final'&&(!p.final||e.score>p.final.score))p.final=e;
     if(SVOD[e.kind]&&(!p.svod[e.kind]||e.score>p.svod[e.kind].score))p.svod[e.kind]=e;
   });
@@ -1013,7 +1014,9 @@ function renderLesson(){
   h+='<div class="box"><div class="h">Worked examples</div>';
   L.ex.forEach(function(e){h+='<p class="math"><b>'+fmtEx(e[0])+'</b> — '+fmtEx(e[1])+'</p>'});
   h+='</div><div class="box warn"><div class="h">Common mistake</div><p>'+fmtEx(L.trap)+'</p></div>';
-  h+='<div class="row"><button class="btn" id="tr">Practice</button><button class="btn main" id="ck">Check: '+CHECK_N+' questions</button></div>';
+  var lock=checkLocked(m.id,progress());
+  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">Practice</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>Check: '+CHECK_N+' questions</button></div>';
+  if(lock)h+='<p class="note">'+'The last check did not count. To retake it, first solve '+UNLOCK_N+' examples in the practice.'+'</p>';
   h+='<p class="note">To pass the check you need this many correct answers: '+CHECK_PASS+' of '+CHECK_N+'. A parent will see the result.</p></section>';
   app.innerHTML=h;
   document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
@@ -1135,6 +1138,7 @@ function submit(){
   }
   r.fb=fb;r.phase='fb';
   afterAnswer(t,fb);
+  practiceStep(r,t,fb);
   render();
   if(fb.res==='ok')burst();
 }
@@ -1227,7 +1231,7 @@ function renderSummary(){
   var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
   h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
   if(r.vocab&&r.vocab.length)h+='<p>Key words: '+r.vocab.filter(function(x){return x.ok}).length+' of '+r.vocab.length+' right on the first try.</p>';
-  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. Read the explanation again and have another go: the numbers will be different.')+'</p>';
+  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. To retake it, first solve '+UNLOCK_N+' examples in the practice.')+'</p>';
   if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
   if(r.kind==='final'||SVOD[r.kind])h+='<p class="note">The mark out of 10 is approximate.</p>';
   if(SVOD[r.kind])h+='<p>First attempt: '+ev.score+' of '+ev.max+'. Practice after mistakes: extra questions: '+ev.rem.asked+', mistakes fixed: '+ev.rem.fixed+' of '+ev.rem.wrong+'.</p>';
@@ -1238,11 +1242,13 @@ function renderSummary(){
   h+='<p class="note" id="sv">'+(msg==='sent'?'Result sent to your parent.':msg==='fail'?'Result not sent; it is saved on this device.':msg==='local'?'Result saved on this device.':'Saving the result…')+'</p>';
   if(msg!=='sent')h+='<div class="box"><div class="h">Result for Dad</div><p class="note">Send your result to Dad: press "Send via Telegram".</p><pre class="rp" id="rp">'+esc(reportText(ev))+'</pre><div class="row"><a class="btn main lnk" id="tg" target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url='+encodeURIComponent(location.href.split('#')[0])+'&text='+encodeURIComponent(reportText(ev))+'">Send via Telegram</a><button class="btn sm" id="cp">Copy</button><span class="note" id="cpn"></span></div><p class="note">In Telegram choose Dad\'s contact and press Send. If Telegram did not open, copy the text and send it yourself.</p></div>';
   h+='<div class="row">';
-  if(r.kind==='check'){h+='<button class="btn" id="again">Try again</button><button class="btn main" id="home">All topics</button>'}
+  if(r.kind==='check'&&!ev.passed){h+='<button class="btn main" id="totrain">Do the practice</button><button class="btn" id="home">All topics</button>'}
+  else if(r.kind==='check'){h+='<button class="btn" id="again">Try again</button><button class="btn main" id="home">All topics</button>'}
   else h+='<button class="btn main" id="home">All topics</button>';
   h+='</div></section>';
   app.innerHTML=h;
   document.getElementById('home').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
+  var tt=document.getElementById('totrain');if(tt)tt.onclick=function(){startRun('train',r.mod)};
   var ag=document.getElementById('again');if(ag)ag.onclick=function(){startRun('check',r.mod)};
   var cp=document.getElementById('cp');
   if(cp)cp.onclick=function(){
@@ -1326,6 +1332,18 @@ function qpos(r){
   var t=r.tasks[r.i],same=function(x){return !x.retry&&!x.vocab===!t.vocab};
   return {k:r.tasks.slice(0,r.i+1).filter(same).length,n:r.tasks.filter(same).length,name:t.vocab?'Key word':'Question'};
 }
+/* ---------- A failed topic check stays closed until half of a practice is done ---------- */
+var UNLOCK_N=6;
+/* counts correctly solved examples in practice; key words do not count */
+function practiceStep(r,t,fb){
+  if(r.kind!=='train'||t.vocab||fb.res!=='ok')return;
+  r.done=(r.done||0)+1;
+  if(r.done!==UNLOCK_N)return;
+  var wasLocked=checkLocked(r.mod,progress());
+  saveEvent({kind:'unlock',mod:r.mod,title:'Half of the practice: '+modOf(r.mod).title,score:UNLOCK_N,max:UNLOCK_N,errors:{}});
+  if(wasLocked)fb.extra=(fb.extra||'')+'<div class="fb ok"><b>The topic check is open again.</b></div>';
+}
+function checkLocked(id,p){var lc=p.lastCheck[id];return !!lc&&!lc.passed&&!(p.train[id]&&p.train[id]>=lc.ts)}
 /* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
 function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
 function addRetry(r,t,fb){

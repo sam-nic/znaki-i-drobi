@@ -1293,14 +1293,14 @@ function progress(){
   st.events.forEach(function(e){
     if(e.kind==='diag'){var c=e.mod||'c1';if(!p.diag[c]||e.ts>p.diag[c].ts)p.diag[c]=e}
     if(e.kind==='module'){p.best[e.mod]=Math.max(p.best[e.mod]||0,e.score);if(e.passed)p.passed[e.mod]=true;if(!p.lastCheck[e.mod]||e.ts>p.lastCheck[e.mod].ts)p.lastCheck[e.mod]=e}
-    if(e.kind==='train'){if(!p.train[e.mod]||e.ts>p.train[e.mod])p.train[e.mod]=e.ts}
+    if(e.kind==='train'||e.kind==='unlock'){if(!p.train[e.mod]||e.ts>p.train[e.mod])p.train[e.mod]=e.ts}
     if(e.kind==='final'){var c2=e.mod||'c1';if(!p.final[c2]||e.score>p.final[c2].score)p.final[c2]=e}
   });
   return p;
 }
 var TRAIN_N=12;
 /* после проваленной проверки пересдача закрыта, пока не пройден тренажёр */
-function checkLocked(id,p){var lc=p.lastCheck[id];return !!lc&&!lc.passed&&!(p.train[id]&&p.train[id]>lc.ts)}
+function checkLocked(id,p){var lc=p.lastCheck[id];return !!lc&&!lc.passed&&!(p.train[id]&&p.train[id]>=lc.ts)}
 function modStatus(id,p){
   if(p.passed[id])return 'ok';
   var d=p.diag['c'+modOf(id).ch];
@@ -1434,7 +1434,7 @@ function renderLesson(){
   L.ex.forEach(function(e){h+='<p class="math"><b>'+e[0]+'</b> — '+e[1]+'</p>'});
   h+='</div><div class="box warn"><div class="h">Common mistake</div><p>'+L.trap+'</p></div>';
   h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">Practice: '+TRAIN_N+' questions</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>Check: '+CHECK_N+' questions</button></div>';
-  h+='<p class="note">'+(lock?'The last check did not count. To retake it, first finish the practice.':'To pass the check you need this many correct answers: '+CHECK_PASS+' of '+CHECK_N+'. A parent will see the result.')+'</p></section>';
+  h+='<p class="note">'+(lock?'The last check did not count. To retake it, first solve '+UNLOCK_N+' examples in the practice.':'To pass the check you need this many correct answers: '+CHECK_PASS+' of '+CHECK_N+'. A parent will see the result.')+'</p></section>';
   app.innerHTML=h;
   document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
   document.getElementById('tr').onclick=function(){startRun('train',m.id)};
@@ -1493,6 +1493,7 @@ function renderRun(){
     else h+='<div class="fb bad"><b>Not correct. '+(t.multi?'True statements: '+t.multi.filter(function(o){return o.ok}).map(function(o){return o.h}).join('; ')+'.':'Answer: '+(t.choice?t.choice.opts[t.choice.correct]:showAns(t)))+'</b>'+(f.msg?'<p>'+f.msg+'</p>':'')+'<div class="sol">'+t.steps+'</div></div>';
   }else if(r.fb&&r.fb.res==='form')h+='<div class="fb form"><b>Almost</b><p>'+r.fb.msg+'</p></div>';
   else if(r.fb&&r.fb.res==='invalid')h+='<div class="fb form"><b>I couldn\'t read that answer</b><p>Type the number using digits. Examples: 45, 4.5, 1,250.</p></div>';
+  if(r.fb&&r.fb.extra&&r.phase==='fb')h+=r.fb.extra;
   h+='<div class="row">';
   if(!locked)h+='<button class="btn main" id="go"'+(t.multi&&!r.sel.some(Boolean)?' disabled':'')+'>Submit</button>';
   else h+='<button class="btn main" id="nxt">'+(total&&r.i===total-1?'Finish':(r.fb&&r.fb.nextLabel||'Next'))+'</button>';
@@ -1551,6 +1552,7 @@ function submit(){
   r.fb=fb;r.phase='fb';
   if(!t.retry)(t.vocab?(r.vocab=r.vocab||[]):r.results).push({ok:fb.res==='ok',mod:t.mod,type:fb.res==='ok'?null:(fb.type||T_OTHER)});
   if(fb.res!=='ok')addRetry(r,t,fb);
+  practiceStep(r,t,fb);
   render();
   if(fb.res==='ok')burst();
 }
@@ -1641,7 +1643,7 @@ function renderSummary(){
   var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
   h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
   if(r.vocab&&r.vocab.length)h+='<p>Key words: '+r.vocab.filter(function(x){return x.ok}).length+' of '+r.vocab.length+' right on the first try.</p>';
-  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. To retake it, first finish the practice: '+TRAIN_N+' questions.')+'</p>';
+  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. To retake it, first solve '+UNLOCK_N+' examples in the practice.')+'</p>';
   if(r.kind==='train')h+='<p>Practice finished. You can now retake the topic check.</p>';
   if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
   if(r.kind==='final')h+='<p class="note">The mark out of 10 is approximate.</p>';
@@ -1738,6 +1740,17 @@ function withTerms(tasks,kind){
 function qpos(r){
   var t=r.tasks[r.i],same=function(x){return !x.retry&&!x.vocab===!t.vocab};
   return {k:r.tasks.slice(0,r.i+1).filter(same).length,n:r.tasks.filter(same).length,name:t.vocab?'Key word':'Question'};
+}
+/* ---------- A failed topic check stays closed until half of a practice is done ---------- */
+var UNLOCK_N=6;
+/* counts correctly solved examples in practice; key words do not count */
+function practiceStep(r,t,fb){
+  if(r.kind!=='train'||t.vocab||fb.res!=='ok')return;
+  r.done=(r.done||0)+1;
+  if(r.done!==UNLOCK_N)return;
+  var wasLocked=checkLocked(r.mod,progress());
+  saveEvent({kind:'unlock',mod:r.mod,title:'Half of the practice: '+modOf(r.mod).title,score:UNLOCK_N,max:UNLOCK_N,errors:{}});
+  if(wasLocked)fb.extra=(fb.extra||'')+'<div class="fb ok"><b>The topic check is open again.</b></div>';
 }
 /* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
 function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
