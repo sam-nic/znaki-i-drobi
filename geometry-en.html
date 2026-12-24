@@ -2,7 +2,11 @@
 <html lang="en-GB"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}.term{text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
+.words{display:flex;flex-wrap:wrap;gap:8px}.words .term{border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
+#termdlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
+#termdlg::backdrop{background:rgba(0,0,0,.4)}#termdlg .in{padding:20px;display:flex;flex-direction:column;gap:12px}#termdlg p,#termdlg h3{margin:0}
+</style>
 <title>Geometry 7</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
 <style>
@@ -1331,7 +1335,7 @@ function buildTasks(kind,modId){
   return items.map(function(x){return x[1]});
 }
 function startRun(kind,modId){
-  var tasks=kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId);
+  var tasks=withTerms(kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId),kind);
   st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],phase:'ask',fb:null,input:'',picked:null,sel:[]};
   st.view='run';render();window.scrollTo(0,0);
 }
@@ -1388,8 +1392,8 @@ function bindHeader(){
 
 /* Словарик: английский термин и русский перевод */
 var TERMS={"g1": [["perimeter", "периметр"], ["area", "площадь"], ["rectangle", "прямоугольник"], ["square", "квадрат"], ["right angle", "прямой угол"], ["straight angle", "развёрнутый угол"]], "g2": [["axiom", "аксиома"], ["theorem", "теорема"], ["proof", "доказательство"], ["plane", "плоскость"], ["vertex (vertices)", "вершина"], ["edge", "ребро"], ["face", "грань"], ["cuboid", "параллелепипед"]], "g3": [["line", "прямая"], ["ray", "луч"], ["line segment", "отрезок"], ["endpoint", "конец отрезка"], ["midpoint", "середина"], ["polyline", "ломаная"], ["length", "длина"]], "g4": [["circle", "окружность"], ["disc", "круг"], ["centre", "центр"], ["radius (radii)", "радиус"], ["diameter", "диаметр"], ["chord", "хорда"], ["touch", "касаться"]], "g5": [["angle", "угол"], ["acute", "острый"], ["obtuse", "тупой"], ["bisector", "биссектриса"], ["degree", "градус"], ["clock face", "циферблат"]], "g6": [["adjacent angles", "смежные углы"], ["vertically opposite angles", "вертикальные углы"], ["intersect", "пересекаться"]], "g7": [["perpendicular", "перпендикуляр, перпендикулярный"], ["right angle", "прямой угол"]], "g8": [["triangle", "треугольник"], ["side", "сторона"], ["vertex", "вершина"], ["congruent", "равный (о фигурах)"], ["corresponding sides", "соответственные стороны"]], "g9": [["SAS (side-angle-side)", "первый признак равенства"], ["ASA (angle-side-angle)", "второй признак равенства"], ["included angle", "угол между сторонами"]], "g10": [["altitude", "высота"], ["median", "медиана"], ["angle bisector", "биссектриса"]], "g11": [["isosceles", "равнобедренный"], ["equilateral", "равносторонний"], ["base", "основание"], ["base angles", "углы при основании"], ["apex", "вершина"]], "g12": [["property", "свойство"], ["test / condition", "признак"], ["opposite side", "противолежащая сторона"]], "g13": [["SSS (side-side-side)", "третий признак равенства"], ["rigid shape", "жёсткая фигура"], ["shared side", "общая сторона"]], "g14": [["perpendicular bisector", "серединный перпендикуляр"], ["equidistant", "равноудалённый"], ["circumcentre", "центр описанной окружности"]], "g15": [["parallel lines", "параллельные прямые"], ["transversal", "секущая"], ["alternate angles", "накрест лежащие углы"], ["corresponding angles", "соответственные углы"], ["co-interior angles", "односторонние углы"]], "g16": [["parallel axiom", "аксиома параллельных"], ["through a point", "через точку"], ["exactly one", "ровно одна"]], "g17": [["converse", "обратная теорема"], ["supplementary (add up to 180°)", "в сумме 180°"]], "g18": [["respectively", "соответственно"], ["acute / obtuse", "острый / тупой"]]};
-function glossRows(a){return '<table class="gl"><tbody>'+a.map(function(t){return '<tr><th scope="row">'+t[0]+'</th><td lang="ru">'+t[1]+'</td></tr>'}).join('')+'</tbody></table>'}
-function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: all key words with Russian</summary>'+glossRows(a)+'</details></section>'}
+function glossRows(a){return '<div class="words">'+a.map(function(t){return termTag(t[0],t[0])}).join('')+'</div>'}
+function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: tap a word to see what it means</summary>'+glossRows(a)+'</details></section>'}
 
 function renderHome(){
   var p=progress(),ns=nextStep(p);
@@ -1423,7 +1427,7 @@ function renderLesson(){
   var lock=checkLocked(st.mod,progress()),m=modOf(st.mod),L=LESSONS[m.id],arr=MODS.filter(function(x){return x.ch===m.ch}),i=arr.indexOf(m);
   var h='<div class="top"><div class="brand">Chapter '+m.ch+'<small>'+m.par+', topic '+(i+1)+' of '+arr.length+'</small></div><button class="btn sm" id="back">All topics</button></div>';
   h+='<section class="sheet"><div class="steps"><span class="step" aria-current="true">1 Explanation</span><span class="step">2 Practice</span><span class="step">3 Check</span></div><h2>'+m.title+'</h2>';
-  if(TERMS[m.id])h+='<div class="box"><div class="h">Key words</div>'+glossRows(TERMS[m.id])+'</div>';
+  if(TERMS[m.id])h+='<div class="box"><div class="h">Key words: tap to see the meaning</div>'+glossRows(TERMS[m.id])+'</div>';
   h+='<div class="box rule"><div class="h">Rule</div><p class="math">'+L.rule+'</p></div>';
   if(L.pic)h+='<div class="box">'+L.pic+(L.picNote?'<p class="note">'+L.picNote+'</p>':'')+'</div>';
   h+='<div class="box"><div class="h">Worked examples</div>';
@@ -1537,7 +1541,7 @@ function submit(){
     if(r.picked===null)return;
     var ok=r.picked===t.choice.correct;
     if(ok)fb={res:'ok'};
-    else{var v=t.choice.vals[r.picked];fb=v?wrongOf(t,v):{res:'wrong',type:T_OTHER,msg:''};fb.res='wrong'}
+    else{var v=t.choice.vals[r.picked];var mm=t.choice.msgs&&t.choice.msgs[r.picked];fb=v?wrongOf(t,v):mm?{type:mm.type,msg:mm.msg}:{res:'wrong',type:T_OTHER,msg:''};fb.res='wrong'}
   }else if(t.draw){
     fb=judgeDraw(t);
   }else{
@@ -1694,5 +1698,89 @@ function renderParent(){
 st.events=lsRead();st.allEvents=st.events.slice();
 render();
 window.addEventListener('hashchange',function(){st.isOwner=/(^|[#&])parent($|&)/.test(location.hash);if(!st.isOwner)st.tab='play';if(st.view==='home')render()});
+
+function SVOD_KIND(k){return false}
+/* ---------- Term questions inside topic tests ---------- */
+function termTask(mod,avoid){
+  var own=(TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0});
+  var all=Object.keys(DEFS).filter(function(k){return k.indexOf('of (')!==0});
+  var fresh=own.filter(function(k){return !avoid[k]});if(!own.length)return null;
+  var key=pick(fresh.length?fresh:own);avoid[key]=1;
+  var def=DEFS[key][0];
+  var names=key.replace(/\s*\([^)]*\)/g,'').split(' / ').map(function(w){return w.replace(/^to /,'').toLowerCase()});
+  /* "which word" only when the definition does not give the word away */
+  var byWord=Math.random()<.5&&!names.some(function(w){return def.toLowerCase().indexOf(w)>=0});
+  var others=shuffle(own.filter(function(k){return k!==key})).concat(shuffle(all)),list=[key],seen={};seen[def]=1;
+  others.forEach(function(k){
+    if(list.length<4&&list.indexOf(k)<0&&!seen[DEFS[k][0]]){seen[DEFS[k][0]]=1;list.push(k)}});
+  list=shuffle(list);
+  var opts=list.map(function(k){return '<span class="nolink">'+escA(byWord?k:DEFS[k][0])+'</span>'});
+  var msg={type:'Maths vocabulary',msg:'Look at the meaning of each word again.'};
+  return {mod:mod,term:key,q:'<span class="nolink">'+(byWord?'Which word means: <b>'+escA(def)+'</b>':'What does <b>'+escA(key)+'</b> mean?')+'</span>',
+    ans:F(1),traps:[],form:null,
+    choice:{opts:opts,correct:list.indexOf(key),vals:list.map(function(){return null}),msgs:list.map(function(k){return k===key?null:msg})},
+    steps:termTag(key,escA(key))+': '+escA(def)};
+}
+/* replaces some tasks, so the number of questions and the pass mark stay the same */
+function withTerms(tasks,kind){
+  if(SVOD_KIND(kind))return tasks;
+  var n=tasks.length,want=kind==='check'?2:kind==='train'?Math.floor(n/4):kind==='diag'?3:4,avoid={},done=0,idx=[];
+  for(var i=0;i<n;i++)if(!tasks[i].draw)idx.push(i);
+  var step=Math.max(1,Math.floor(idx.length/(want||1)));
+  for(var j=Math.min(1,idx.length-1);j<idx.length&&done<want;j+=step){
+    var q=termTask(tasks[idx[j]].mod,avoid);if(q){tasks[idx[j]]=q;done++}}
+  return tasks;
+}
+/* ---------- Term explanations: English first, Russian on request ---------- */
+var DEFS={"ASA (angle-side-angle)": ["Triangles are congruent if two angles and the side between them are equal.", "Равенство по стороне и двум прилежащим углам."], "SAS (side-angle-side)": ["Triangles are congruent if two sides and the angle between them are equal.", "Равенство по двум сторонам и углу между ними."], "SSS (side-side-side)": ["Triangles are congruent if all three sides are equal.", "Равенство по трём сторонам."], "acute": ["Less than 90°.", "Меньше 90°."], "acute / obtuse": ["Less than 90° / between 90° and 180°.", "Меньше 90° / от 90° до 180°."], "adjacent angles": ["Two angles side by side on a straight line; they add up to 180°.", "Два соседних угла на прямой, в сумме 180°."], "alternate angles": ["Angles on opposite sides of the transversal, between the lines (a Z shape).", "Между прямыми по разные стороны секущей (буква Z)."], "altitude": ["A segment from a vertex that meets the opposite side (or its line) at 90°.", "Из вершины под прямым углом к противоположной стороне."], "angle": ["The figure made by two rays from one point.", "Фигура из двух лучей из одной точки."], "angle bisector": ["A line that cuts an angle into two equal angles.", "Делит угол пополам."], "apex": ["The vertex opposite the base.", "Вершина напротив основания."], "area": ["The amount of surface inside a flat shape.", "Размер поверхности внутри фигуры."], "axiom": ["A statement accepted as true without proof.", "Утверждение, принимаемое без доказательства."], "base": ["In 2³ the base is 2: the number being multiplied.", "В 2³ основание — 2."], "base angles": ["The two angles at the base of an isosceles triangle; they are equal.", "Два угла при основании, они равны."], "bisector": ["A line or ray that cuts something into two equal parts.", "Делит на две равные части."], "centre": ["The point in the middle, the same distance from every point of the circle.", "Точка посередине окружности."], "chord": ["A segment joining two points of a circle.", "Отрезок между двумя точками окружности."], "circle": ["All points at the same distance from the centre: the curved line itself.", "Все точки на равном расстоянии от центра (линия)."], "circumcentre": ["The centre of the circle through all three vertices of a triangle.", "Центр окружности через три вершины треугольника."], "clock face": ["The front of a clock with numbers and hands.", "Циферблат часов."], "co-interior angles": ["Angles between the lines on the same side of the transversal (a C shape).", "Между прямыми по одну сторону секущей (буква C)."], "congruent": ["Exactly the same shape and size.", "Одинаковые по форме и размеру."], "converse": ["The statement turned round: \"if A then B\" becomes \"if B then A\".", "Обратное утверждение: меняются условие и вывод."], "corresponding angles": ["Angles in the same position at each crossing (an F shape).", "На одинаковых местах у каждого пересечения (буква F)."], "corresponding sides": ["Sides in the same position in two shapes.", "Стороны на одинаковых местах в двух фигурах."], "cuboid": ["A box shape with six rectangular faces.", "«Коробка» с шестью прямоугольными гранями."], "degree": ["In algebra: the sum of the powers of the letters. In geometry: the unit of angle, °.", "В алгебре — сумма показателей; в геометрии — градус."], "diameter": ["A segment through the centre joining two points of the circle; twice the radius.", "Отрезок через центр, равен двум радиусам."], "disc": ["The circle together with everything inside it.", "Окружность вместе с внутренностью."], "edge": ["A line segment where two faces of a solid meet.", "Отрезок, где встречаются две грани."], "endpoint": ["A point at the end of a segment or at the start of a ray.", "Конец отрезка или начало луча."], "equidistant": ["At the same distance.", "На равном расстоянии."], "equilateral": ["A triangle with all three sides equal.", "Треугольник с тремя равными сторонами."], "exactly one": ["One, no more and no fewer.", "Одна, не больше и не меньше."], "face": ["A flat side of a solid shape.", "Плоская сторона тела."], "included angle": ["The angle between two given sides.", "Угол между двумя сторонами."], "intersect": ["To cross.", "Пересекаться."], "isosceles": ["A triangle with two equal sides.", "Треугольник с двумя равными сторонами."], "length": ["How long something is.", "Насколько длинный предмет."], "line": ["Straight and endless in both directions.", "Прямая, бесконечная в обе стороны."], "line segment": ["Part of a line between two points.", "Часть прямой между двумя точками."], "median": ["A segment from a vertex to the midpoint of the opposite side.", "Из вершины в середину противоположной стороны."], "midpoint": ["The point exactly halfway along a segment.", "Точка ровно посередине отрезка."], "obtuse": ["More than 90° but less than 180°.", "Больше 90°, но меньше 180°."], "opposite side": ["The side that does not touch the given vertex or angle.", "Сторона напротив вершины или угла."], "parallel axiom": ["Through a point not on a line there is exactly one line parallel to it.", "Через точку вне прямой проходит только одна параллельная."], "parallel lines": ["Lines in one plane that never meet.", "Прямые, которые не пересекаются."], "perimeter": ["The total distance around a shape.", "Длина границы фигуры."], "perpendicular": ["Meeting at a right angle.", "Под прямым углом."], "perpendicular bisector": ["A line at 90° to a segment through its midpoint.", "Прямая через середину отрезка под 90°."], "plane": ["A flat surface that goes on forever.", "Бесконечная ровная поверхность."], "polyline": ["A path made of segments joined end to end.", "Ломаная из отрезков."], "proof": ["A chain of reasons showing that a statement is true.", "Цепочка рассуждений, подтверждающая утверждение."], "property": ["Something that is always true for a figure.", "То, что всегда верно для фигуры."], "radius (radii)": ["A segment from the centre to the circle.", "Отрезок от центра до окружности."], "ray": ["Part of a line that starts at a point and goes on forever one way.", "Начинается в точке и идёт бесконечно в одну сторону."], "rectangle": ["A four-sided shape with four right angles.", "Четырёхугольник с четырьмя прямыми углами."], "respectively": ["In the same order as listed.", "В том же порядке, соответственно."], "right angle": ["An angle of exactly 90°.", "Угол 90°."], "rigid shape": ["A shape that cannot change while its sides stay the same: a triangle.", "Фигура, которую нельзя деформировать: треугольник."], "shared side": ["A side that belongs to both shapes.", "Сторона, общая для двух фигур."], "side": ["One of the segments that form a shape.", "Один из отрезков фигуры."], "square": ["A rectangle with all four sides equal. Also: a number times itself.", "Прямоугольник с равными сторонами."], "straight angle": ["An angle of exactly 180°: its sides form a straight line.", "Угол 180°."], "supplementary (add up to 180°)": ["Two angles whose sum is 180°.", "Два угла с суммой 180°."], "test / condition": ["A fact that lets you decide that a figure is of a certain kind.", "Признак, по которому узнают фигуру."], "theorem": ["A statement that has been proved.", "Доказанное утверждение."], "through a point": ["Passing over that point.", "Проходящий через эту точку."], "touch": ["To meet at exactly one point without crossing.", "Иметь одну общую точку, не пересекая."], "transversal": ["A line that crosses two other lines.", "Прямая, пересекающая две другие."], "triangle": ["A shape with three sides.", "Фигура с тремя сторонами."], "vertex": ["A corner point.", "Угловая точка."], "vertex (vertices)": ["A corner point, where sides or edges meet.", "Угловая точка, вершина."], "vertically opposite angles": ["The angles opposite each other where two lines cross; they are equal.", "Углы напротив друг друга при пересечении, равны."]};
+var TERM_RU={},ALIAS={};
+Object.keys(TERMS).forEach(function(m){TERMS[m].forEach(function(t){TERM_RU[t[0]]=t[1]})});
+Object.keys(TERM_RU).forEach(function(k){
+  if(k.indexOf('of (')===0)return;
+  var a=k.replace(/\s*\([^)]*\)/g,'').split(' / '),br=k.match(/\(([A-Z]{3,})[^)]*\)/);
+  if(br)a.push(br[1]);
+  a.forEach(function(w){w=w.replace(/^to /,'');if(w==='round')return;
+    var l=w.toLowerCase();[l,l+'s',l+'es'].forEach(function(f){if(!ALIAS[f])ALIAS[f]=k})});
+});
+var TERM_RE=new RegExp('\\b('+Object.keys(ALIAS).sort(function(a,b){return b.length-a.length}).map(function(w){return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')\\b','i');
+function escA(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function termTag(key,label){return '<span class="term" role="button" tabindex="0" data-term="'+escA(key)+'">'+label+'</span>'}
+function linkTerms(root){
+  root.querySelectorAll('.q,.box.rule,.box.warn,.sol').forEach(function(box){
+    if(box.dataset.terms)return;box.dataset.terms='1';
+    var used={},nodes=[],w=document.createTreeWalker(box,4),n;
+    while((n=w.nextNode()))if(!n.parentNode.closest('button,input,svg,.term,.h,.nolink'))nodes.push(n);
+    nodes.forEach(function(node){
+      var text=node.nodeValue,frag=null,m,rest=text;
+      while((m=rest.match(TERM_RE))){
+        var key=ALIAS[m[1].toLowerCase()],head=rest.slice(0,m.index);
+        frag=frag||document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(head));
+        if(used[key])frag.appendChild(document.createTextNode(m[1]));
+        else{used[key]=1;var s=document.createElement('span');s.className='term';s.setAttribute('role','button');s.tabIndex=0;s.dataset.term=key;s.textContent=m[1];frag.appendChild(s)}
+        rest=rest.slice(m.index+m[1].length);
+      }
+      if(frag){frag.appendChild(document.createTextNode(rest));node.parentNode.replaceChild(frag,node)}
+    });
+  });
+}
+function openTerm(key){
+  var d=DEFS[key];if(!d)return;
+  var dlg=document.getElementById('termdlg');
+  if(!dlg){dlg=document.createElement('dialog');dlg.id='termdlg';document.body.appendChild(dlg);
+    dlg.addEventListener('keydown',function(e){e.stopPropagation()});
+    dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});}
+  dlg.innerHTML='<div class="in"><h3>'+escA(key)+'</h3><p>'+escA(d[0])+'</p><div lang="ru" hidden><p><b>'+escA(TERM_RU[key]||'')+'</b></p><p>'+escA(d[1])+'</p></div><div class="row"><button class="btn sm" id="tru" type="button">Show in Russian</button><button class="btn sm" id="tx" type="button">Close</button></div></div>';
+  var ru=dlg.querySelector('[lang=ru]'),b=dlg.querySelector('#tru');
+  b.onclick=function(){ru.hidden=!ru.hidden;b.textContent=ru.hidden?'Show in Russian':'Hide Russian'};
+  dlg.querySelector('#tx').onclick=function(){dlg.close()};
+  dlg.showModal();
+}
+if(typeof MutationObserver!=='undefined'){
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.term');if(t){e.preventDefault();openTerm(t.dataset.term)}});
+  document.addEventListener('keydown',function(e){var t=e.target.closest&&e.target.closest('.term');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();openTerm(t.dataset.term)}},true);
+  new MutationObserver(function(){linkTerms(app)}).observe(app,{childList:true,subtree:true});
+  linkTerms(app);
+}
 </script>
 </body></html>

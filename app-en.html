@@ -2,7 +2,11 @@
 <html lang="en-GB"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}.term{text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
+.words{display:flex;flex-wrap:wrap;gap:8px}.words .term{border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
+#termdlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
+#termdlg::backdrop{background:rgba(0,0,0,.4)}#termdlg .in{padding:20px;display:flex;flex-direction:column;gap:12px}#termdlg p,#termdlg h3{margin:0}
+</style>
 <title>Signs and Fractions</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neucha&family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
 <style>
@@ -941,7 +945,7 @@ function buildTasks(kind,modId){
   return tasks;
 }
 function startRun(kind,modId){
-  var tasks=kind==='train'?[multiOf(modOf(modId).gen())]:buildTasks(kind,modId);
+  var tasks=kind==='train'?[multiOf(modOf(modId).gen())]:withTerms(buildTasks(kind,modId),kind);
   st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],remResults:[],asked:0,fixed:0,phase:'ask',fb:null,input:'',picked:null,sel:[]};
   st.view='run';render();window.scrollTo(0,0);
 }
@@ -967,8 +971,8 @@ function bindHeader(){
 
 /* Словарик: английский термин и русский перевод */
 var TERMS={"m16": [["to round","округлить"],["decimal places (d.p.)","знаки после запятой"],["significant figures (s.f.)","значащие цифры"],["nearest hundred","до сотен"]], "m17": [["factor","делитель"],["multiple","кратное"],["highest common factor (HCF)","наибольший общий делитель"],["lowest common multiple (LCM)","наименьшее общее кратное"]], "m18": [["square root","квадратный корень"],["cube root","кубический корень"],["surd","иррациональный корень"],["square number","квадрат числа"]], "m19": [["percentage","процент"],["increase","увеличить, повышение"],["decrease","уменьшить, снижение"],["sale price","цена со скидкой"]], "m20": [["expression","выражение"],["term","слагаемое, член выражения"],["like terms","подобные слагаемые"],["to expand","раскрыть скобки"],["to simplify","упростить"]], "m21": [["equation","уравнение"],["to solve","решить"],["unknown","неизвестное"],["consecutive numbers","последовательные числа"],["perimeter","периметр"]], "m1": [["number line", "числовая прямая"], ["modulus / absolute value", "модуль"], ["opposite numbers", "противоположные числа"], ["negative", "отрицательный"]], "m2": [["integer", "целое число"], ["sum", "сумма"], ["difference", "разность"], ["sign", "знак"]], "m3": [["product", "произведение"], ["quotient", "частное"], ["factor", "множитель"], ["even / odd", "чётный / нечётный"]], "m4": [["brackets", "скобки"], ["order of operations (BIDMAS)", "порядок действий"], ["expand", "раскрыть скобки"]], "m5": [["fraction", "дробь"], ["numerator", "числитель"], ["denominator", "знаменатель"], ["mixed number", "смешанное число"], ["improper fraction", "неправильная дробь"], ["simplify", "сократить"], ["common factor", "общий делитель"]], "m6": [["common denominator", "общий знаменатель"], ["lowest common denominator (LCD)", "наименьший общий знаменатель"], ["add / subtract", "сложить / вычесть"]], "m7": [["multiply", "умножить"], ["cancel", "сократить при умножении"], ["of (3/4 of)", "от (3/4 от)"]], "m8": [["divide", "разделить"], ["divisor", "делитель"], ["dividend", "делимое"], ["reciprocal", "обратное число"]], "m9": [["negative fraction", "отрицательная дробь"], ["term", "слагаемое, член"]], "m10": [["power", "степень"], ["base", "основание"], ["exponent / index", "показатель"], ["squared / cubed", "в квадрате / в кубе"]], "m11": [["laws of exponents (index laws)", "свойства степеней"], ["same base", "одинаковое основание"]], "m12": [["integer exponent", "целый показатель"], ["zero exponent", "нулевая степень"], ["reciprocal", "обратное число"]], "m13": [["standard form / scientific notation", "стандартный вид числа"], ["decimal point", "десятичная запятая"], ["decimal place", "десятичный знак"]], "m14": [["expression", "выражение"], ["variable", "переменная"], ["substitute", "подставить"], ["value", "значение"]], "m15": [["monomial", "одночлен"], ["coefficient", "коэффициент"], ["degree", "степень одночлена"], ["like terms", "подобные слагаемые"]]};
-function glossRows(a){return '<table class="gl"><tbody>'+a.map(function(t){return '<tr><th scope="row">'+t[0]+'</th><td lang="ru">'+t[1]+'</td></tr>'}).join('')+'</tbody></table>'}
-function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: all key words with Russian</summary>'+glossRows(a)+'</details></section>'}
+function glossRows(a){return '<div class="words">'+a.map(function(t){return termTag(t[0],t[0])}).join('')+'</div>'}
+function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: tap a word to see what it means</summary>'+glossRows(a)+'</details></section>'}
 
 function renderHome(){
   var p=progress(),ns=nextStep(p);
@@ -1003,7 +1007,7 @@ function renderLesson(){
   var m=modOf(st.mod),L=LESSONS[m.id],grp0=MODS.filter(function(x){return x.grade===m.grade}),i=grp0.indexOf(m);
   var h='<div class="top"><div class="brand">'+(m.grade===7?'Year 7 course':'Basics: Year 6')+'<small>topic '+(i+1)+' of '+grp0.length+'</small></div><button class="btn sm" id="back">All topics</button></div>';
   h+='<section class="sheet"><div class="steps"><span class="step" aria-current="true">1 Explanation</span><span class="step">2 Practice</span><span class="step">3 Check</span></div><h2>'+m.title+'</h2>';
-  if(TERMS[m.id])h+='<div class="box"><div class="h">Key words</div>'+glossRows(TERMS[m.id])+'</div>';
+  if(TERMS[m.id])h+='<div class="box"><div class="h">Key words: tap to see the meaning</div>'+glossRows(TERMS[m.id])+'</div>';
   h+='<div class="box rule"><div class="h">Rule</div><p class="math">'+fmtEx(L.rule)+'</p></div>';
   if(L.pic)h+='<div class="box">'+L.pic+(L.picNote?'<p class="note">'+L.picNote+'</p>':'')+'</div>';
   h+='<div class="box"><div class="h">Worked examples</div>';
@@ -1182,7 +1186,7 @@ function bindRun(){
     var total=r.kind==='train'?null:r.tasks.length;
     if(total&&r.i===total-1)return finishRun();
     r.i++;
-    if(r.kind==='train'){var g=modOf(r.mod).gen();r.tasks.push(multiOf(g))}
+    if(r.kind==='train'){var g=r.tasks.length%4===3&&termTask(r.mod,{})||multiOf(modOf(r.mod).gen());r.tasks.push(g)}
     r.phase='ask';r.fb=null;r.input='';r.pow=false;r.picked=null;r.sel=[];render();window.scrollTo(0,0);
   };
 }
@@ -1281,5 +1285,89 @@ render();
 function hashTest(){var k=location.hash.replace(/^#/,'');if(SVOD[k]&&!(st.view==='run'&&st.run&&st.run.kind===k))startRun(k)}
 hashTest();
 window.addEventListener('hashchange',function(){st.isOwner=/(^|[#&])parent($|&)/.test(location.hash);if(!st.isOwner)st.tab='play';hashTest();if(st.view==='home')render()});
+
+function SVOD_KIND(k){return !!SVOD[k]}
+/* ---------- Term questions inside topic tests ---------- */
+function termTask(mod,avoid){
+  var own=(TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0});
+  var all=Object.keys(DEFS).filter(function(k){return k.indexOf('of (')!==0});
+  var fresh=own.filter(function(k){return !avoid[k]});if(!own.length)return null;
+  var key=pick(fresh.length?fresh:own);avoid[key]=1;
+  var def=DEFS[key][0];
+  var names=key.replace(/\s*\([^)]*\)/g,'').split(' / ').map(function(w){return w.replace(/^to /,'').toLowerCase()});
+  /* "which word" only when the definition does not give the word away */
+  var byWord=Math.random()<.5&&!names.some(function(w){return def.toLowerCase().indexOf(w)>=0});
+  var others=shuffle(own.filter(function(k){return k!==key})).concat(shuffle(all)),list=[key],seen={};seen[def]=1;
+  others.forEach(function(k){
+    if(list.length<4&&list.indexOf(k)<0&&!seen[DEFS[k][0]]){seen[DEFS[k][0]]=1;list.push(k)}});
+  list=shuffle(list);
+  var opts=list.map(function(k){return '<span class="nolink">'+escA(byWord?k:DEFS[k][0])+'</span>'});
+  var msg={type:'Maths vocabulary',msg:'Look at the meaning of each word again.'};
+  return {mod:mod,term:key,q:'<span class="nolink">'+(byWord?'Which word means: <b>'+escA(def)+'</b>':'What does <b>'+escA(key)+'</b> mean?')+'</span>',
+    ans:F(1),traps:[],form:null,
+    choice:{opts:opts,correct:list.indexOf(key),vals:list.map(function(){return null}),msgs:list.map(function(k){return k===key?null:msg})},
+    steps:termTag(key,escA(key))+': '+escA(def)};
+}
+/* replaces some tasks, so the number of questions and the pass mark stay the same */
+function withTerms(tasks,kind){
+  if(SVOD_KIND(kind))return tasks;
+  var n=tasks.length,want=kind==='check'?2:kind==='train'?Math.floor(n/4):kind==='diag'?3:4,avoid={},done=0,idx=[];
+  for(var i=0;i<n;i++)if(!tasks[i].draw)idx.push(i);
+  var step=Math.max(1,Math.floor(idx.length/(want||1)));
+  for(var j=Math.min(1,idx.length-1);j<idx.length&&done<want;j+=step){
+    var q=termTask(tasks[idx[j]].mod,avoid);if(q){tasks[idx[j]]=q;done++}}
+  return tasks;
+}
+/* ---------- Term explanations: English first, Russian on request ---------- */
+var DEFS={"add / subtract": ["To find a sum / to find a difference.", "Сложить / вычесть."], "base": ["In 2³ the base is 2: the number being multiplied.", "В 2³ основание — 2."], "brackets": ["The symbols ( ). Work out what is inside them first.", "Скобки. Действия в них выполняются первыми."], "cancel": ["To divide a top and a bottom by the same number before multiplying.", "Сократить числитель и знаменатель на одно число."], "coefficient": ["The number in front of the letters. In 5x it is 5.", "Число перед буквами."], "common denominator": ["The same bottom number for two fractions, needed to add them.", "Одинаковый знаменатель, нужен для сложения дробей."], "common factor": ["A number that divides both numbers. 3 is a common factor of 6 and 9.", "Число, на которое делятся оба."], "consecutive numbers": ["Whole numbers that follow one another: 7, 8, 9.", "Числа подряд: 7, 8, 9."], "cube root": ["The number that gives this number when used three times in a multiplication. ∛8 = 2.", "Число, которое в кубе даёт данное. ∛8 = 2."], "decimal place": ["The position of a digit after the decimal point.", "Позиция цифры после точки."], "decimal places (d.p.)": ["The digits after the decimal point. 3.14 has 2 decimal places.", "Цифры после десятичной точки. В 3.14 два знака."], "decimal point": ["The dot that separates whole units from parts: 3.5.", "Точка между целой и дробной частью."], "decrease": ["To make smaller, or the amount taken away. Decrease 50 by 10% to get 45.", "Уменьшить или убавка. 50 минус 10% = 45."], "degree": ["In algebra: the sum of the powers of the letters. In geometry: the unit of angle, °.", "В алгебре — сумма показателей; в геометрии — градус."], "denominator": ["The bottom number of a fraction. In 3/4 it is 4.", "Нижнее число дроби."], "difference": ["The answer to a subtraction.", "Результат вычитания."], "divide": ["To split into equal parts: 12 ÷ 3 = 4.", "Разделить на равные части."], "dividend": ["The number being divided. In 12 ÷ 3 it is 12.", "То, что делят."], "divisor": ["The number you divide by. In 12 ÷ 3 it is 3.", "То, на что делят."], "equation": ["A statement with an equals sign: two sides are equal. 2x + 1 = 7.", "Равенство с неизвестным: 2x + 1 = 7."], "even / odd": ["Even numbers divide by 2 exactly (4, 6). Odd numbers do not (5, 7).", "Чётные делятся на 2, нечётные нет."], "expand": ["To remove brackets by multiplying. 3(x + 2) = 3x + 6.", "Раскрыть скобки умножением."], "exponent / index": ["The small raised number: how many times the base is used. In 2³ it is 3.", "Маленькое число сверху: сколько раз взять основание."], "expression": ["Numbers and letters joined by + − × ÷, with no equals sign: 3x + 5.", "Числа и буквы со знаками действий, без знака равенства: 3x + 5."], "factor": ["A number that divides another number exactly, or a number you multiply. 3 is a factor of 12.", "Делитель или множитель. 3 — делитель 12."], "fraction": ["A part of a whole, written as one number over another: 3/4.", "Часть целого: 3/4."], "highest common factor (HCF)": ["The biggest number that divides two or more numbers. The HCF of 12 and 18 is 6.", "Самое большое число, на которое делятся оба. Для 12 и 18 это 6."], "improper fraction": ["A fraction whose top is not smaller than its bottom: 7/3.", "Дробь, где числитель не меньше знаменателя: 7/3."], "increase": ["To make bigger, or the amount added. Increase 50 by 10% to get 55.", "Увеличить или прибавка. 50 плюс 10% = 55."], "integer": ["A whole number: …, −2, −1, 0, 1, 2, …", "Целое число, в том числе отрицательное и ноль."], "integer exponent": ["A power that is a whole number, positive, zero or negative.", "Показатель — целое число."], "laws of exponents (index laws)": ["Rules for powers, such as aᵐ × aⁿ = aᵐ⁺ⁿ.", "Правила действий со степенями."], "like terms": ["Terms with the same letters and powers. 2x and 7x are like terms; 2x and 2y are not.", "Слагаемые с одинаковыми буквами и степенями: 2x и 7x."], "lowest common denominator (LCD)": ["The smallest common denominator. For 1/4 and 1/6 it is 12.", "Наименьший общий знаменатель. Для 1/4 и 1/6 это 12."], "lowest common multiple (LCM)": ["The smallest number that two or more numbers all divide into. The LCM of 4 and 6 is 12.", "Самое маленькое число, которое делится на оба. Для 4 и 6 это 12."], "mixed number": ["A whole number together with a fraction: 2 1/3.", "Целое вместе с дробью: 2 1/3."], "modulus / absolute value": ["The distance of a number from zero. It is never negative: |−4| = 4.", "Расстояние числа от нуля: |−4| = 4."], "monomial": ["One term: numbers and letters multiplied together, like 5x²y.", "Одно слагаемое: произведение чисел и букв."], "multiple": ["A number you get by multiplying by a whole number. 12, 18, 24 are multiples of 6.", "Кратное: 12, 18, 24 кратны 6."], "multiply": ["To take a number several times: 4 × 3 = 12.", "Умножить."], "nearest hundred": ["The closest number that ends in two zeros. 368 to the nearest hundred is 400.", "Ближайшее число с двумя нулями на конце. 368 → 400."], "negative": ["Less than zero.", "Меньше нуля."], "negative fraction": ["A fraction less than zero: −3/4.", "Дробь меньше нуля."], "number line": ["A straight line with numbers in order; smaller numbers are on the left.", "Прямая с числами по порядку; меньшие слева."], "numerator": ["The top number of a fraction. In 3/4 it is 3.", "Верхнее число дроби."], "of (3/4 of)": ["\"Of\" means multiply: 3/4 of 20 = 3/4 × 20 = 15.", "«От» означает умножить: 3/4 от 20 = 15."], "opposite numbers": ["Two numbers at the same distance from zero on different sides: 5 and −5.", "Числа на равном расстоянии от нуля с разных сторон: 5 и −5."], "order of operations (BIDMAS)": ["Brackets, Indices, Division and Multiplication, Addition and Subtraction.", "Скобки, степени, деление и умножение, сложение и вычитание."], "percentage": ["A number of parts out of 100. 25% means 25 out of 100.", "Доли из ста. 25% — это 25 из 100."], "perimeter": ["The total distance around a shape.", "Длина границы фигуры."], "power": ["A short way to write repeated multiplication: 2³ = 2 × 2 × 2.", "Короткая запись повторного умножения."], "product": ["The answer to a multiplication.", "Результат умножения."], "quotient": ["The answer to a division.", "Результат деления."], "reciprocal": ["The fraction turned upside down. The reciprocal of 2/3 is 3/2.", "Перевёрнутая дробь."], "sale price": ["The new, lower price after a discount.", "Новая цена после скидки."], "same base": ["Powers of one number, like 2³ and 2⁵.", "Степени одного и того же числа."], "sign": ["The + or − in front of a number.", "Плюс или минус перед числом."], "significant figures (s.f.)": ["The digits that matter, counted from the first digit that is not zero. 0.0052 has 2 significant figures.", "Значимые цифры, считая с первой не нулевой. В 0.0052 их две."], "simplify": ["To write in the simplest form. 6/8 = 3/4.", "Привести к простейшему виду: 6/8 = 3/4."], "square number": ["A whole number multiplied by itself: 1, 4, 9, 16, 25.", "Квадрат целого числа: 1, 4, 9, 16, 25."], "square root": ["The number that gives this number when multiplied by itself. √25 = 5.", "Число, которое при умножении на себя даёт данное. √25 = 5."], "squared / cubed": ["To the power of 2 / to the power of 3.", "Во второй / в третьей степени."], "standard form / scientific notation": ["A number written as a × 10ⁿ, where a is at least 1 and less than 10.", "Запись a × 10ⁿ, где 1 ≤ a < 10."], "substitute": ["To put a number in place of a letter.", "Подставить число вместо буквы."], "sum": ["The answer to an addition.", "Результат сложения."], "surd": ["A root that is not a whole number or a fraction, such as √2.", "Корень, который не выражается целым или дробью, например √2."], "term": ["One part of an expression, separated by + or −. In 3x + 5 the terms are 3x and 5.", "Часть выражения между плюсами и минусами. В 3x + 5 это 3x и 5."], "to expand": ["To remove brackets by multiplying. 3(x + 2) = 3x + 6.", "Убрать скобки умножением. 3(x + 2) = 3x + 6."], "to round": ["To replace a number with a simpler one that is close to it. 47 rounded to the nearest ten is 50.", "Заменить число более простым, близким к нему. 47 до десятков: 50."], "to simplify": ["To write something in a shorter form with the same value. 2x + 3x = 5x.", "Записать короче, не меняя значения. 2x + 3x = 5x."], "to solve": ["To find the value of the letter that makes the equation true.", "Найти значение буквы, при котором равенство верно."], "unknown": ["The letter whose value you need to find.", "Буква, значение которой нужно найти."], "value": ["The number that something is equal to.", "Число, которому что-то равно."], "variable": ["A letter that stands for a number that can change.", "Буква вместо числа, которое может меняться."], "zero exponent": ["Any number except 0 to the power 0 equals 1.", "Любое число, кроме нуля, в нулевой степени равно 1."]};
+var TERM_RU={},ALIAS={};
+Object.keys(TERMS).forEach(function(m){TERMS[m].forEach(function(t){TERM_RU[t[0]]=t[1]})});
+Object.keys(TERM_RU).forEach(function(k){
+  if(k.indexOf('of (')===0)return;
+  var a=k.replace(/\s*\([^)]*\)/g,'').split(' / '),br=k.match(/\(([A-Z]{3,})[^)]*\)/);
+  if(br)a.push(br[1]);
+  a.forEach(function(w){w=w.replace(/^to /,'');if(w==='round')return;
+    var l=w.toLowerCase();[l,l+'s',l+'es'].forEach(function(f){if(!ALIAS[f])ALIAS[f]=k})});
+});
+var TERM_RE=new RegExp('\\b('+Object.keys(ALIAS).sort(function(a,b){return b.length-a.length}).map(function(w){return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')\\b','i');
+function escA(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function termTag(key,label){return '<span class="term" role="button" tabindex="0" data-term="'+escA(key)+'">'+label+'</span>'}
+function linkTerms(root){
+  root.querySelectorAll('.q,.box.rule,.box.warn,.sol').forEach(function(box){
+    if(box.dataset.terms)return;box.dataset.terms='1';
+    var used={},nodes=[],w=document.createTreeWalker(box,4),n;
+    while((n=w.nextNode()))if(!n.parentNode.closest('button,input,svg,.term,.h,.nolink'))nodes.push(n);
+    nodes.forEach(function(node){
+      var text=node.nodeValue,frag=null,m,rest=text;
+      while((m=rest.match(TERM_RE))){
+        var key=ALIAS[m[1].toLowerCase()],head=rest.slice(0,m.index);
+        frag=frag||document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(head));
+        if(used[key])frag.appendChild(document.createTextNode(m[1]));
+        else{used[key]=1;var s=document.createElement('span');s.className='term';s.setAttribute('role','button');s.tabIndex=0;s.dataset.term=key;s.textContent=m[1];frag.appendChild(s)}
+        rest=rest.slice(m.index+m[1].length);
+      }
+      if(frag){frag.appendChild(document.createTextNode(rest));node.parentNode.replaceChild(frag,node)}
+    });
+  });
+}
+function openTerm(key){
+  var d=DEFS[key];if(!d)return;
+  var dlg=document.getElementById('termdlg');
+  if(!dlg){dlg=document.createElement('dialog');dlg.id='termdlg';document.body.appendChild(dlg);
+    dlg.addEventListener('keydown',function(e){e.stopPropagation()});
+    dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});}
+  dlg.innerHTML='<div class="in"><h3>'+escA(key)+'</h3><p>'+escA(d[0])+'</p><div lang="ru" hidden><p><b>'+escA(TERM_RU[key]||'')+'</b></p><p>'+escA(d[1])+'</p></div><div class="row"><button class="btn sm" id="tru" type="button">Show in Russian</button><button class="btn sm" id="tx" type="button">Close</button></div></div>';
+  var ru=dlg.querySelector('[lang=ru]'),b=dlg.querySelector('#tru');
+  b.onclick=function(){ru.hidden=!ru.hidden;b.textContent=ru.hidden?'Show in Russian':'Hide Russian'};
+  dlg.querySelector('#tx').onclick=function(){dlg.close()};
+  dlg.showModal();
+}
+if(typeof MutationObserver!=='undefined'){
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.term');if(t){e.preventDefault();openTerm(t.dataset.term)}});
+  document.addEventListener('keydown',function(e){var t=e.target.closest&&e.target.closest('.term');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();openTerm(t.dataset.term)}},true);
+  new MutationObserver(function(){linkTerms(app)}).observe(app,{childList:true,subtree:true});
+  linkTerms(app);
+}
 </script>
 </body></html>
