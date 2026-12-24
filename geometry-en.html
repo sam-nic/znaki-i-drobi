@@ -1353,7 +1353,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.9'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.10'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1710,36 +1710,40 @@ function SVOD_KIND(k){return false}
 /* words with close meanings never appear together: each question has exactly one right answer */
 var CLOSE=[["to expand", "expand"], ["to simplify", "simplify", "cancel"], ["vertex", "vertex (vertices)", "apex"], ["decimal places (d.p.)", "decimal place"], ["bisector", "angle bisector"], ["acute", "obtuse", "acute / obtuse"], ["factor", "common factor", "divisor"], ["common denominator", "lowest common denominator (LCD)"], ["square", "square number"], ["monomial", "term"], ["unknown", "variable"], ["integer exponent", "exponent / index"], ["side", "edge"], ["fraction", "improper fraction", "negative fraction"]];
 function isClose(a,b){return CLOSE.some(function(g){return g.indexOf(a)>=0&&g.indexOf(b)>=0})}
-function termTask(mod,avoid,forced){
-  var own=(TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0});
+function ownKeys(mod){return (TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0})}
+/* six "word — meaning" lines, 2 to 4 of them are correct, all must be ticked */
+function termTask(mod,avoid,targets){
+  var own=ownKeys(mod);if(!own.length)return null;
   var all=Object.keys(DEFS).filter(function(k){return k.indexOf('of (')!==0});
-  var fresh=own.filter(function(k){return !avoid[k]});if(!own.length)return null;
-  var key=forced||pick(fresh.length?fresh:own);avoid[key]=1;
-  var def=DEFS[key][0];
-  var names=key.replace(/\s*\([^)]*\)/g,'').split(' / ').map(function(w){return w.replace(/^to /,'').toLowerCase()});
-  /* "which word" only when the definition does not give the word away */
-  var byWord=Math.random()<.5&&!names.some(function(w){return def.toLowerCase().indexOf(w)>=0});
-  var others=shuffle(own.filter(function(k){return k!==key})).concat(shuffle(all)),list=[key],seen={};seen[def]=1;
-  others.forEach(function(k){
-    if(list.length<4&&list.indexOf(k)<0&&!seen[DEFS[k][0]]&&!isClose(key,k)){seen[DEFS[k][0]]=1;list.push(k)}});
-  list=shuffle(list);
-  var opts=list.map(function(k){return '<span class="nolink">'+escA(byWord?k:DEFS[k][0])+'</span>'});
-  var msg={type:'Maths vocabulary',msg:'Look at the meaning of each word again.'};
-  return {mod:mod,term:key,q:'<span class="nolink">'+(byWord?'Which word means: <b>'+escA(def)+'</b>':'What does <b>'+escA(key)+'</b> mean?')+'</span>',
-    ans:F(1),traps:[],form:null,
-    choice:{opts:opts,correct:list.indexOf(key),vals:list.map(function(){return null}),msgs:list.map(function(k){return k===key?null:msg})},
-    steps:termTag(key,escA(key))+': '+escA(def)};
+  var right=(targets&&targets.length?targets:shuffle(own).slice(0,ri(2,3))).slice(0,4);
+  var want=Math.max(right.length,ri(2,3)),usedW=[],usedM=[],lines=[];
+  function free(list,k){return !list.some(function(x){return x===k||isClose(x,k)||DEFS[x][0]===DEFS[k][0]})}
+  function line(w,m){usedW.push(w);usedM.push(m);
+    lines.push({h:'<span class="nolink"><b>'+escA(w)+'</b> — '+escA(DEFS[m][0])+'</span>',ok:w===m,type:w===m?null:'Maths vocabulary',word:w,meaning:m})}
+  right.forEach(function(k){line(k,k)});
+  var pool=shuffle(own).concat(shuffle(all));
+  pool.forEach(function(k){if(lines.length<want&&free(usedW,k)&&free(usedM,k))line(k,k)});
+  pool.forEach(function(w){if(lines.length>=6||!free(usedW,w))return;
+    var m=pool.filter(function(k){return !isClose(w,k)&&k!==w&&DEFS[k][0]!==DEFS[w][0]&&free(usedM,k)})[0];
+    if(m)line(w,m)});
+  var steps=lines.map(function(l){return termTag(l.word,escA(l.word))+': '+escA(DEFS[l.word][0])}).join('<br>');
+  return {mod:mod,term:right,q:'<span class="nolink">Which lines give the correct meaning of the word?</span>',
+    ans:F(0),traps:[],form:null,multi:shuffle(lines),steps:steps};
+}
+/* topic words split into groups of 2–3, every word is a correct line once */
+function wordGroups(keys){
+  var a=shuffle(keys),out=[];
+  while(a.length){var n=a.length<=3?a.length:(a.length===4?2:3);out.push(a.splice(0,n))}
+  return out;
 }
 /* key words come first, then the examples; key words do not change the score or the pass mark */
 function withTerms(tasks,kind){
   if(SVOD_KIND(kind))return tasks;
   var list=[],avoid={};
-  function ownKeys(mod){return (TERMS[mod]||[]).map(function(t){return t[0]}).filter(function(k){return DEFS[k]&&k.indexOf('of (')!==0})}
-  function add(mod,key){var q=termTask(mod,avoid,key);if(q){q.vocab=true;list.push(q)}}
-  if(kind==='check'||kind==='train')ownKeys(tasks[0].mod).forEach(function(k){add(tasks[0].mod,k)});
-  else{var mods=[];tasks.forEach(function(t){if(mods.indexOf(t.mod)<0)mods.push(t.mod)});
-    mods=shuffle(mods).slice(0,kind==='diag'?3:4);
-    mods.forEach(function(m){var k=shuffle(ownKeys(m)).filter(function(x){return !avoid[x]})[0];if(k)add(m,k)})}
+  function add(mod,keys){var q=termTask(mod,avoid,keys);if(q){q.vocab=true;list.push(q)}}
+  if(kind==='check'||kind==='train')wordGroups(ownKeys(tasks[0].mod)).forEach(function(g){add(tasks[0].mod,g)});
+  else{var mods=[];tasks.forEach(function(t){if(mods.indexOf(t.mod)<0&&ownKeys(t.mod).length)mods.push(t.mod)});
+    shuffle(mods).slice(0,kind==='diag'?3:4).forEach(function(m){add(m,shuffle(ownKeys(m)).slice(0,ri(2,3)))})}
   return shuffle(list).concat(tasks);
 }
 function qpos(r){
