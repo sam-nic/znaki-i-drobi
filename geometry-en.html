@@ -111,7 +111,7 @@ sup{font-size:.7em;line-height:0}
 .opt{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px;font-family:var(--f-math);font-size:22px;min-height:60px}
 .opt.right{border-color:var(--ok);background:var(--ok-bg)}
 .opt.wrong{border-color:var(--pen);background:var(--pen-bg)}
-.opts.multi{grid-template-columns:1fr}
+.opts.multi{grid-template-columns:1fr}.opts.long{grid-template-columns:1fr}
 .opt.chk{display:flex;align-items:center;gap:12px;text-align:left;font-size:20px;min-height:56px;line-height:1.5}
 .opt.chk .bx{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font:700 18px var(--f-body);line-height:1}
 .opt.chk[aria-pressed="true"]{border-color:var(--ink);background:var(--grid)}
@@ -1462,7 +1462,7 @@ function renderRun(){
   }else if(t.draw){
     h+=drawHTML(t);
   }else if(t.choice){
-    h+='<div class="opts">';
+    h+='<div class="opts'+(t.term&&t.choice.opts.join('').length>160?' long':'')+'">';
     t.choice.opts.forEach(function(o,k){
       var cls='opt';if(locked){if(k===t.choice.correct)cls+=' right';else if(k===r.picked)cls+=' wrong'}
       h+='<button class="'+cls+'" data-opt="'+k+'"'+(locked?' disabled':'')+'>'+o+'</button>';
