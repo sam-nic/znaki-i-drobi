@@ -838,7 +838,7 @@ var LS='znaki_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.10'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.241226.11'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -928,12 +928,12 @@ async function saveEvent(ev){
 }
 
 /* ================= Ранеры заданий ================= */
-var CHECK_N=8,CHECK_PASS=6; /* проверка темы: заданий и сколько верных нужно для зачёта */
+var CHECK_N=8,CHECK_PASS=7,MISS_MAX=1; /* проверка темы: заданий и сколько верных нужно для зачёта */
 function typedGen(id){var t,i=0;do{t=modOf(id).gen()}while(t.choice&&++i<30);return t}
 function buildTasks(kind,modId){
   if(SVOD[kind])return fracMain(kind);
   var tasks=[],i;
-  if(kind==='check'){for(i=0;i<CHECK_N;i++)tasks.push(typedGen(modId));}
+  if(kind==='check'){var seen={};for(i=0;i<CHECK_N;i++)tasks.push(fresh(function(){return levelTask(modId,lvOf(i,CHECK_N))},seen));}
   if(kind==='diag'){
     ['m10','m11','m12','m13','m14','m14','m15','m15','m16','m17','m18','m19','m20','m21','m2','m6','m7','m8','m9','m4'].forEach(function(id){tasks.push(typedGen(id))});
   }
@@ -941,6 +941,7 @@ function buildTasks(kind,modId){
     var plan={m10:2,m11:2,m12:2,m13:1,m14:3,m15:3,m16:2,m17:2,m18:2,m19:3,m20:3,m21:4,m3:1,m6:1,m7:2,m8:2,m9:1};
     Object.keys(plan).forEach(function(id){for(var k=0;k<plan[id];k++)tasks.push(typedGen(id))});
     tasks=shuffle(tasks);
+    var used={};tasks=tasks.map(function(t,n){var lv=lvOf(n,tasks.length);return lv>1&&HARD[t.mod]?fresh(function(){return levelTask(t.mod,lv)},used):t});
   }
   if(kind!=='check'&&kind!=='train'){
   }
@@ -1019,7 +1020,7 @@ function renderLesson(){
   var lock=checkLocked(m.id,progress());
   h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">Practice</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>Check: '+CHECK_N+' questions</button></div>';
   if(lock)h+='<p class="note">'+'The last check did not count. To retake it, first solve '+UNLOCK_N+' examples in the practice.'+'</p>';
-  h+='<p class="note">To pass the check you need this many correct answers: '+CHECK_PASS+' of '+CHECK_N+'. A parent will see the result.</p></section>';
+  h+='<p class="note">To pass the check you may make only one mistake, key words included. A parent will see the result.</p></section>';
   app.innerHTML=h;
   document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
   document.getElementById('tr').onclick=function(){startRun('train',m.id)};
@@ -1193,7 +1194,7 @@ function bindRun(){
     var total=r.kind==='train'?null:r.tasks.length;
     if(total&&r.i===total-1)return finishRun();
     r.i++;
-    if(r.kind==='train'&&r.i>=r.tasks.length){r.tasks.push(multiOf(modOf(r.mod).gen()))}
+    if(r.kind==='train'&&r.i>=r.tasks.length){r.tasks.push(practiceTask(r.mod,origCount(r.tasks)))}
     r.phase='ask';r.fb=null;r.input='';r.pow=false;r.picked=null;r.sel=[];render();window.scrollTo(0,0);
   };
 }
@@ -1202,7 +1203,7 @@ async function finishRun(){
   var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=SVOD[r.kind]?FRAC_N:origCount(r.tasks),errors={},badMods={};
   r.results.forEach(function(x){if(!x.ok){errors[x.type]=(errors[x.type]||0)+1;badMods[x.mod]=true}});
   var ev={kind:r.kind==='check'?'module':r.kind,mod:r.mod||'',title:runTitle(r),score:score,max:max,errors:errors};
-  if(r.kind==='check')ev.passed=score>=CHECK_PASS;
+  if(r.kind==='check')ev.passed=(max-score)+(r.vocab||[]).filter(function(x){return !x.ok}).length<=MISS_MAX;
   if(r.kind==='diag')ev.need=Object.keys(badMods);
   if(r.kind==='final'){ev.mark=markOf(score/max);ev.need=Object.keys(badMods)}
   if(SVOD[r.kind]){ev.mark=markOf(score/max);ev.need=Object.keys(badMods);ev.rem={asked:r.asked,wrong:r.results.filter(function(x){return !x.ok}).length,fixed:r.fixed}}
@@ -1219,7 +1220,7 @@ function markOf(f){
 function reportText(ev){
   var d=new Date(ev.ts||Date.now()),pad=function(n){return (n<10?'0':'')+n};
   var l=['Result: '+ev.title+'.','Score: '+ev.score+' of '+ev.max+(ev.mark?', mark '+ev.mark+' out of 10':'')+'.'];
-  if(ev.kind==='module')l.push(ev.passed?'Topic passed.':'Topic not passed: you need '+CHECK_PASS+' of '+CHECK_N+'.');
+  if(ev.kind==='module')l.push(ev.passed?'Topic passed.':'Topic not passed: more than one mistake.');
   var need=(ev.need||[]).map(function(id){return modOf(id).title});
   if(need.length)l.push('Weak topics: '+need.join('; ')+'.');
   var er=Object.keys(ev.errors||{}).sort(function(a,b){return ev.errors[b]-ev.errors[a]});
@@ -1233,7 +1234,7 @@ function renderSummary(){
   var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
   h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
   if(r.vocab&&r.vocab.length)h+='<p>Key words: '+r.vocab.filter(function(x){return x.ok}).length+' of '+r.vocab.length+' right on the first try.</p>';
-  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'You need '+CHECK_PASS+' correct answers out of '+CHECK_N+'. To retake it, first solve '+UNLOCK_N+' examples in the practice.')+'</p>';
+  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'Only one mistake is allowed, key words included. To retake it, first solve '+UNLOCK_N+' examples in the practice.')+'</p>';
   if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
   if(r.kind==='final'||SVOD[r.kind])h+='<p class="note">The mark out of 10 is approximate.</p>';
   if(SVOD[r.kind])h+='<p>First attempt: '+ev.score+' of '+ev.max+'. Practice after mistakes: extra questions: '+ev.rem.asked+', mistakes fixed: '+ev.rem.fixed+' of '+ev.rem.wrong+'.</p>';
@@ -1353,6 +1354,98 @@ function practiceStep(r,t,fb){
   if(wasLocked)fb.extra=(fb.extra||'')+'<div class="fb ok"><b>The topic check is open again.</b></div>';
 }
 function checkLocked(id,p){var lc=p.lastCheck[id];return !!lc&&!lc.passed&&!(p.train[id]&&p.train[id]>=lc.ts)}
+/* ---------- Harder examples: level 2 and level 3, more steps in each ---------- */
+function nz(a){return ri(1,a)*sgn()}
+function lf(n,d){var v=F(n,d);return {v:v,p:9,s:H(v),neg:v.n<0}}
+function gr(x){return {v:x.v,p:9,s:'('+x.s+')',log:x.log,neg:false}}
+function bin(a,o,b){
+  var p=(o==='+'||o==='−')?1:2,v=o==='+'?add(a.v,b.v):o==='−'?sub(a.v,b.v):o==='×'?mul(a.v,b.v):dvd(a.v,b.v);
+  function w(x,right){return (x.p<p||(right&&x.p===p&&(o==='−'||o==='÷'))||(right&&x.neg))?'('+x.s+')':x.s}
+  var log=(a.log||[]).concat(b.log||[]);
+  log.push((a.neg||a.v.n<0?'('+H(a.v)+')':H(a.v))+' '+o+' '+(b.v.n<0?'('+H(b.v)+')':H(b.v))+' = '+H(v));
+  return {v:v,p:p,s:w(a,false)+' '+o+' '+w(b,true),log:log,neg:false};
+}
+function calc(mod,e,lead){return mk(mod,(lead||'Calculate: ')+EX(e.s),e.v,[],'Step by step:<br>'+e.log.join('<br>'))}
+function ask(mod,q,val,steps,form){return mk(mod,q,typeof val==='number'?F(val):val,[],steps,form)}
+function fpart(){var d=pick([2,3,4,5,6,8]),n;do{n=ri(1,d-1)}while(gcd(n,d)!==1);return lf(n,d)}
+function num(a){return lf(nz(a),1)}
+function divisible(q,by){return bin(lf(q*by,1),'÷',lf(by,1))} /* a division with a whole result */
+var HARD={
+ m1:function(l){function ab(x){return {v:F(Math.abs(x.v.n),x.v.d),p:9,s:'|'+x.s+'|',log:(x.log||[]).concat('|'+H(x.v)+'| = '+H(F(Math.abs(x.v.n),x.v.d)))}}
+   var e=bin(ab(bin(num(12),'−',num(12))),'−',ab(num(9)));
+   if(l===3)e=bin(bin(ab(bin(num(9),'−',num(15))),'×',ab(num(6))),'−',ab(bin(num(20),'+',num(20))));return calc('m1',e)},
+ m2:function(l){var e=num(20),i,n=l===2?3:4;for(i=0;i<n;i++)e=bin(e,pick(['+','−']),num(20));
+   if(l===3)e=bin(e,'−',gr(bin(num(15),pick(['+','−']),num(15))));return calc('m2',e)},
+ m3:function(l){var e=bin(bin(num(9),'×',num(9)),'×',num(5));
+   if(l===3)e=bin(bin(bin(num(9),'×',num(9)),pick(['+','−']),divisible(nz(12),nz(9))),'+',bin(bin(num(5),'×',num(5)),'×',num(4)));
+   else e=bin(e,'+',divisible(nz(12),nz(9)));return calc('m3',e)},
+ m4:function(l){var e=bin(num(20),'−',bin(gr(bin(num(12),'−',num(12))),'×',num(6)));
+   if(l===3)e=bin(bin(bin(num(8),'×',gr(bin(num(12),'−',num(12)))),'−',divisible(nz(9),ri(2,9))),'+',bin(num(9),'×',gr(bin(num(7),'+',bin(num(5),'×',num(5))))));
+   else e=bin(e,'+',divisible(nz(9),ri(2,9)));return calc('m4',e)},
+ m5:function(l){var g=ri(2,9),h=ri(2,9),a=ri(2,7),b;do{b=ri(2,9)}while(a===b);
+   if(l===2){var x=ri(1,g*h-1),n=g*h*a,d=g*h*b;return ask('m5','Simplify fully: '+EX(fr(x+' + '+(n-x),d)),F(n,d),'Add on top: '+n+'. Then '+fr(n,d)+' = '+H(F(n,d))+'.')}
+   var c=ri(2,9);return ask('m5','Simplify fully: '+EX(fr((a*g)+' × '+(c*h),(b*g)+' × '+(c*h*a))),F(1,b),'Cancel common factors before multiplying: the result is '+H(F(1,b))+'.')},
+ m6:function(l){var e=bin(bin(fpart(),'+',fpart()),'−',fpart());
+   if(l===3)e=bin(bin(bin(lf(ri(5,11),pick([2,3,4])),'−',gr(bin(fpart(),'−',fpart()))),'+',fpart()),'−',lf(ri(1,3),1));return calc('m6',e)},
+ m7:function(l){var e=bin(bin(fpart(),'×',fpart()),'×',lf(ri(2,12),1));
+   if(l===3)e=bin(bin(bin(fpart(),'×',fpart()),'×',lf(ri(2,9),1)),pick(['+','−']),bin(fpart(),'×',fpart()));return calc('m7',e)},
+ m8:function(l){var e=bin(bin(fpart(),'÷',fpart()),'×',fpart());
+   if(l===3)e=bin(bin(fpart(),'÷',fpart()),pick(['+','−']),bin(bin(fpart(),'÷',lf(ri(2,6),1)),'×',fpart()));return calc('m8',e)},
+ m9:function(l){function s(){var x=fpart();return Math.random()<.6?lf(-x.v.n,x.v.d):x}
+   var e=bin(gr(bin(s(),'+',s())),'×',s());
+   if(l===3)e=bin(bin(gr(bin(s(),'−',s())),'÷',s()),'+',bin(s(),'×',gr(bin(s(),'−',s()))));
+   return e.v?calc('m9',e):HARD.m9(l)},
+ m10:function(l){var a=ri(2,5),b=ri(2,4),c=ri(2,6);
+   if(l===2)return ask('m10','Calculate: '+EX('(−'+a+')² + '+b+'³ − '+c+'²'),a*a+b*b*b-c*c,'Powers first: '+(a*a)+' + '+(b*b*b)+' − '+(c*c)+'.');
+   return ask('m10','Calculate: '+EX('(−'+a+')³ − '+b+'² × (−'+c+') + (−1)<sup>'+(2*c+1)+'</sup>'),-a*a*a+b*b*c-1,'Powers first: '+I(-a*a*a)+', '+(b*b)+', −1. Then multiply, then add.')},
+ m11:function(l){var b=pick([2,3,5,7]),m=ri(3,7),n=ri(2,6),k=ri(2,5),p=ri(2,3),q=ri(1,4);
+   function P(e){return b+'<sup>'+e+'</sup>'}
+   if(l===2)return ask('m11','Write '+EX(P(m)+' × '+P(n)+' ÷ '+P(k))+' as a power of '+b+'. What is the exponent?',m+n-k,'Add for ×, subtract for ÷: '+m+' + '+n+' − '+k+' = '+(m+n-k)+'.');
+   return ask('m11','Write '+EX('('+P(m)+')<sup>'+p+'</sup> × '+P(n)+' ÷ ('+P(k)+' × '+P(q)+')')+' as a power of '+b+'. What is the exponent?',m*p+n-k-q,m+' × '+p+' + '+n+' − ('+k+' + '+q+') = '+(m*p+n-k-q)+'.')},
+ m12:function(l){var b=pick([2,3]),m=ri(2,4),n=ri(3,5),k=ri(1,3);function P(e){return b+'<sup>'+I(e)+'</sup>'}
+   if(l===2)return ask('m12','Calculate: '+EX(P(-m)+' × '+P(n)+' + '+b+'<sup>0</sup>'),add(pwr(F(b),n-m),F(1)),P(-m)+' × '+P(n)+' = '+P(n-m)+', and '+b+'⁰ = 1.');
+   var e=2*(n-m)-k;return ask('m12','Calculate: '+EX('('+P(-m)+' × '+P(n)+')² ÷ '+P(k)+' − '+b+'<sup>−1</sup>'),sub(pwr(F(b),e),F(1,b)),'Exponent: 2 × ('+I(n-m)+') − '+k+' = '+I(e)+'. Then subtract '+H(F(1,b))+'.')},
+ m13:function(l){var a=ri(4,9),b=ri(3,9),m=ri(3,7),n=ri(2,5);function T(x,e){return x+' × 10<sup>'+I(e)+'</sup>'}
+   var head=' The result in standard form is a × 10ⁿ. What is n?';
+   if(l===2)return ask('m13',EX('('+T(a,m)+') × ('+T(b,n)+')')+'.'+head,m+n+(a*b>=10?1:0),a+' × '+b+' = '+(a*b)+', 10 powers: '+(m+n)+'. Then make a less than 10.');
+   var c=ri(2,9),k=ri(1,4),r=a*b/c,sh=r>=10?1:r<1?-1:0;
+   return ask('m13',EX('('+T(a,m)+') × ('+T(b,-n)+') ÷ ('+T(c,k)+')')+'.'+head,m-n-k+sh,'Numbers: '+a+' × '+b+' ÷ '+c+'. Powers: '+m+' − '+n+' − '+k+' = '+I(m-n-k)+'. Then make a from 1 to 10.')},
+ m14:function(l){var x=nz(5),y=nz(5),a=ri(2,5),b=ri(2,6),w=' when '+EX('x = '+I(x)+', y = '+I(y))+'.';
+   if(l===2)return ask('m14','Find the value of '+EX(a+'x² − '+b+'y + xy')+w,a*x*x-b*y+x*y,a+' × '+(x*x)+' − '+b+' × '+Ip(y)+' + '+Ip(x)+' × '+Ip(y)+'.');
+   return ask('m14','Find the value of '+EX('('+a+'x − y)² − '+b+'(x + 2y)')+w,(a*x-y)*(a*x-y)-b*(x+2*y),'Brackets first: '+I(a*x-y)+' and '+I(x+2*y)+'. Then square and multiply.')},
+ m15:function(l){var a=ri(2,4),b=nz(5),c=ri(2,4),p=ri(2,4),q=ri(1,5);
+   if(l===2)return ask('m15','Find the coefficient of '+EX('('+a+'x<sup>'+p+'</sup>)² × ('+I(b)+'x<sup>'+q+'</sup>)')+'.',a*a*b,a+'² × '+Ip(b)+' = '+I(a*a*b)+'.');
+   return ask('m15','Find the coefficient of '+EX('(−'+a+'x<sup>'+p+'</sup>y)³ × '+c+'xy<sup>'+q+'</sup> × '+Ip(b)+'x')+'.',-a*a*a*c*b,'(−'+a+')³ = '+I(-a*a*a)+', then × '+c+' × '+Ip(b)+'.')},
+ m16:function(l){var a=ri(111,987),b=ri(12,98),c=ri(111,999);
+   if(l===2){var v=a*b,r=Math.floor((v+50)/100);return ask('m16','Calculate '+EX((a/100)+' × '+(b/10))+' and round the answer to 1 decimal place.',F(r,10),'Product: '+(v/1000)+'. Rounded: '+(r/10)+'.','dec')}
+   var v3=a*b+c*10,st=Math.pow(10,String(v3).length-2),r3=Math.floor((v3+st/2)/st)*st;
+   return ask('m16','Calculate '+EX((a/100)+' × '+(b/10)+' + '+(c/100))+' and round the answer to 2 significant figures.',F(r3,1000),'Result: '+(v3/1000)+'. Rounded: '+(r3/1000)+'.','dec')},
+ m17:function(l){var g=ri(2,9),s=pick([[2,3,5],[3,4,5],[2,5,7],[3,5,7],[4,5,9],[2,3,7]]),x=g*s[0],y=g*s[1],z=g*s[2];
+   function L(a,b){return a*b/gcd(a,b)}var lc=L(L(x,y),z);
+   if(l===2)return ask('m17','Find the HCF of '+EX(x+', '+y+' and '+z)+'.',gcd(gcd(x,y),z),'The biggest number that divides all three is '+gcd(gcd(x,y),z)+'.');
+   return ask('m17','Three lights flash every '+x+', '+y+' and '+z+' seconds. They flash together now. After how many seconds will they next flash together?',lc,'Find the LCM of '+x+', '+y+' and '+z+': '+lc+'.')},
+ m18:function(l){var a=ri(4,12),b=ri(2,5),c=ri(2,9),t=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17]]);
+   if(l===2)return ask('m18','Calculate: '+EX('√'+(a*a)+' + ∛'+(b*b*b)+' × √'+(c*c)),a+b*c,'Roots first: '+a+' + '+b+' × '+c+'.');
+   return ask('m18','Calculate: '+EX('(√'+(a*a)+' − ∛'+(b*b*b)+')² − √('+t[0]+'² + '+t[1]+'²)'),(a-b)*(a-b)-t[2],'('+a+' − '+b+')² − '+t[2]+'.')},
+ m19:function(l){var p=pick([10,20,25,50]),q=pick([10,20,40,50]),N=ri(2,20)*200;
+   if(l===2){var v=N*(100+p)*(100-q)/10000;return ask('m19','A bike costs €'+N+'. The price goes up by '+p+'% and then down by '+q+'%. What is the final price in euros?',F(Math.round(v*100),100),'After the rise: '+(N*(100+p)/100)+'. Then take off '+q+'%: '+v+'.','dec')}
+   var up=N*(100+p)/100;return ask('m19','After a '+p+'% increase a phone costs €'+up+'. What was the price before the increase, in euros?',N,up+' is '+(100+p)+'% of the old price: '+up+' ÷ '+(100+p)+' × 100 = '+N+'.','dec')},
+ m20:function(l){var a=ri(2,6),b=ri(1,7),c=ri(2,6),d=ri(1,7),e=ri(2,5),f=ri(1,6);
+   if(l===2){var K=a-c+2*e;return ask('m20','Expand and simplify '+EX(a+'(x + '+b+') − '+c+'(x − '+d+') + '+e+'(2x + '+f+')')+'. What is the coefficient of x?',K,a+'x − '+c+'x + '+(2*e)+'x = '+lin(K,0)+'.')}
+   var co=a+b-2*c;return ask('m20','Expand and simplify '+EX('(x + '+a+')(x + '+b+') − (x + '+c+')²')+'. What is the coefficient of x?',co,'x² + '+(a+b)+'x + '+(a*b)+' − (x² + '+(2*c)+'x + '+(c*c)+'): coefficient '+I(co)+'.')},
+ m21:function(l){var x=nz(9),a=ri(5,8),b=ri(1,6),c=ri(2,4),d=ri(1,6),e=ri(2,3),q,f;
+   if(l===2){if(e===a-c)e++;f=a*(x+b)-c*(x-d)-e*x;q=a+'(x + '+b+') − '+c+'(x − '+d+') = '+lin(e,f)}
+   else{var k=ri(2,3),g=ri(1,6),h=a*(k*x+b)-c*(x-d)-e*(x+g);q=a+'('+k+'x + '+b+') − '+c+'(x − '+d+') = '+e+'(x + '+g+')'+(h?(h<0?' − ':' + ')+Math.abs(h):'')}
+   return ask('m21','Solve the equation '+EX(q)+'.',x,'Expand every bracket, collect like terms, then solve: x = '+I(x)+'.')}
+};
+function levelTask(mod,lv){
+  if(lv<2||!HARD[mod])return typedGen(mod);
+  var t=HARD[mod](lv);t.level=lv;return t;
+}
+/* examples go from easy to hard and do not repeat each other */
+function fresh(make,seen){var t,i=0;do{t=make()}while(seen[t.q]&&++i<40);seen[t.q]=1;return t}
+function lvOf(i,n){return i<Math.ceil(n/3)?1:i<Math.ceil(n*2/3)?2:3}
+function practiceTask(mod,n){var lv=n<3?1:n<6?2:3;return lv===1?multiOf(modOf(mod).gen()):levelTask(mod,lv)}
 /* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
 function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
 function addRetry(r,t,fb){
@@ -1365,6 +1458,7 @@ function origCount(list){return list.filter(function(x){return !x.retry&&!x.voca
 function similarTask(t){
   if(t.term)return termTask(t.mod,{},t.term);
   var c,i;
+  if(t.level>1)return levelTask(t.mod,t.level);
   for(i=0;i<80;i++){
     var g=modOf(t.mod).gen();
     c=t.multi?multiOf(g):t.choice?asChoice(g):g;
