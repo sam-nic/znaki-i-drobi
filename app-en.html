@@ -179,6 +179,7 @@ function Pp(x,h){return x.n<0?'('+h+')':h}
 function EX(h){return '<span class="ex">'+h+'</span>'}
 function ansHint(t){
   var a=t.ans,h;
+  if(t.form==='dec')return a.d===1?'Type the number using digits.':'You can type a decimal, for example 3.75.';
   if(/Give your answer/.test(t.q))return '';
   if(a.d===1)h='The answer is a whole number.';
   else if(t.form==='mixed')h='Give your answer as a mixed number, for example 3 2/5.';
@@ -190,6 +191,7 @@ function ansHint(t){
 }
 function showAns(t){
   var a=t.ans;
+  if(t.form==='dec')return DS(a);
   if(a.d!==1&&Math.abs(a.n)>a.d)return Hm(a)+' (or '+H(a)+')';
   return H(a);
 }
@@ -541,6 +543,112 @@ function gM15(){
   return mk('m15','What is the degree of the monomial '+EX('('+c1+'x'+sp(p)+'y)'+sp(n))+'?',F((p+1)*n),[TR(F(p+1+n),'Added exponents instead of multiplying','Multiply each exponent by '+n+': ('+'x'+sp(p)+')'+sp(n)+' = x'+sp(p*n)+'.'),TR(F(p*n+1),'Forgot the exponent of y','y is also raised to the power '+n+': y'+sp(n)+'.')],'('+c1+'x'+sp(p)+'y)'+sp(n)+' = '+Math.pow(c1,n)+'x'+sp(p*n)+'y'+sp(n)+'. Degree: '+(p*n)+' + '+n+' = '+((p+1)*n)+'.');
 }
 
+/* ================= Year 7, autumn term: rounding, HCF/LCM, roots, percentages, expressions, equations ================= */
+function DS(v){var x=+(v.n/v.d).toFixed(6);return (x<0?'−':'')+Math.abs(x)}
+function dec(mod,q,ans,traps,steps){return mk(mod,q,ans,traps,steps,'dec')}
+function opt(mod,q,right,wrong,steps){
+  var list=[{h:right,ok:true}];
+  wrong.forEach(function(w){if(list.length<4&&!list.some(function(o){return o.h===w[0]}))list.push({h:w[0],type:w[1],msg:w[2]})});
+  list=shuffle(list);
+  var c={opts:list.map(function(o){return EX(o.h)}),correct:list.findIndex(function(o){return o.ok}),vals:list.map(function(){return null}),msgs:list.map(function(o){return o.ok?null:{type:o.type,msg:o.msg}})};
+  return {mod:mod,q:q,ans:F(1),traps:[],steps:steps,choice:c,form:null};
+}
+/* a x + b as text: 3x − 5, −x + 2, 7 */
+function lin(a,b,v){v=v||'x';
+  if(!a)return I(b);
+  var s=(a===1?'':a===-1?'−':I(a))+v;
+  if(b)s+=(b<0?' − ':' + ')+Math.abs(b);
+  return s;
+}
+function quad(a,b,c){var s=(a===1?'':a===-1?'−':I(a))+'x²';
+  if(b)s+=(b<0?' − ':' + ')+(Math.abs(b)===1?'':Math.abs(b))+'x';
+  if(c)s+=(c<0?' − ':' + ')+Math.abs(c);
+  return s;
+}
+/* --- m16: rounding --- */
+function gM16(){
+  var t=ri(0,2),N,k,p,r,tr,x;
+  function rd(n,step){return Math.floor((n+step/2)/step)*step}
+  function cut(n,step){return Math.floor(n/step)*step}
+  if(t===0){k=ri(1,2);N=ri(10000,99999);if(N%10===0)N+=3; /* N/1000 */
+    p=Math.pow(10,3-k);x=DS(F(N,1000));
+    return dec('m16','Round '+EX(x)+' to '+k+' decimal place'+(k>1?'s':'')+'.',F(rd(N,p),1000),[TR(F(cut(N,p),1000),'Cut off the digits instead of rounding','Look at the next digit: 5 or more means round up.'),TR(F(rd(N,p/10),1000),'Wrong number of decimal places','You need exactly '+k+' digit'+(k>1?'s':'')+' after the point.'),TR(F(cut(N,p)+p,1000),'Rounded up when the next digit is less than 5','Round up only when the next digit is 5, 6, 7, 8 or 9.')],'Keep '+k+' digit'+(k>1?'s':'')+' after the decimal point and look at the next one. Answer: '+DS(F(rd(N,p),1000))+'.');}
+  if(t===1){k=ri(1,3);N=ri(12345,98765);var small=Math.random()<.5,den=small?1e6:1;
+    p=Math.pow(10,5-k);x=DS(F(N,den));
+    return dec('m16','Round '+EX(x)+' to '+k+' significant figure'+(k>1?'s':'')+'.',F(rd(N,p),den),[TR(F(cut(N,p),den),'Cut off the digits instead of rounding','Look at the next digit: 5 or more means round up.'),TR(F(rd(N,p/10),den),'Wrong number of significant figures','Count from the first digit that is not zero.'),TR(F(rd(N,p)/p,den),'Lost the place value','Keep the size of the number: fill the empty places with zeros.')],'The first significant figure is the first digit that is not 0. Keep '+k+', look at the next digit. Answer: '+DS(F(rd(N,p),den))+'.');}
+  p=pick([10,100,1000]);N=ri(1201,98765);if(N%p===0)N+=7;r=rd(N,p);
+  return dec('m16','Round '+EX(N)+' to the nearest '+p+'.',F(r),[TR(F(cut(N,p)),'Cut off the digits instead of rounding','Look at the next digit: 5 or more means round up.'),TR(F(cut(N,p)+p),'Rounded up when the next digit is less than 5','Round up only when the next digit is 5 or more.'),TR(F(rd(N,p*10)),'Rounded to the wrong place','Read carefully which place is asked for.')],N+' lies between '+cut(N,p)+' and '+(cut(N,p)+p)+'. The nearer one is '+r+'.');
+}
+/* --- m17: HCF and LCM --- */
+function gM17(){
+  var g=ri(2,9),a,b;do{a=ri(2,9);b=ri(2,9)}while(a===b||gcd(a,b)!==1);
+  var x=g*a,y=g*b,l=g*a*b,t=ri(0,3);
+  var h='The common factors give HCF('+x+', '+y+') = '+g+'.',m='LCM = '+x+' × '+y+' ÷ HCF = '+l+'.';
+  if(t===0)return mk('m17','Find the HCF (highest common factor) of '+EX(x)+' and '+EX(y)+'.',F(g),[TR(F(l),'Mixed up HCF and LCM','The HCF divides both numbers, so it cannot be bigger than them.'),TR(F(1),'Not the highest factor','Look for the biggest number that divides both.')],h);
+  if(t===1)return mk('m17','Find the LCM (lowest common multiple) of '+EX(x)+' and '+EX(y)+'.',F(l),[TR(F(g),'Mixed up HCF and LCM','The LCM is a multiple of both numbers, so it cannot be smaller than them.'),TR(F(x*y),'Multiplied the numbers','x × y is a common multiple, but not always the lowest one.')],m);
+  if(t===2)return mk('m17','One bus leaves the station every '+x+' minutes and another every '+y+' minutes. They leave together at 8:00. After how many minutes will they next leave together?',F(l),[TR(F(g),'Used the HCF instead of the LCM','You need a time that is a multiple of both numbers.'),TR(F(x+y),'Added the numbers','Find the first number that is in both lists of multiples.')],'The time must be a multiple of '+x+' and of '+y+'. '+m);
+  return mk('m17','You have two ribbons, '+x+' cm and '+y+' cm long. You cut both into equal pieces with nothing left over. What is the longest possible piece, in cm?',F(g),[TR(F(l),'Used the LCM instead of the HCF','A piece cannot be longer than the ribbon.'),TR(F(Math.abs(x-y)),'Subtracted the lengths','The piece length must divide both numbers.')],'The length must divide '+x+' and '+y+'. '+h);
+}
+/* --- m18: roots --- */
+function gM18(){
+  var t=ri(0,4),a,b,k,n;
+  if(t===0){a=ri(4,15);return mk('m18','Calculate: '+EX('√'+(a*a)),F(a),[TR(F(a*a,2),'Divided by 2 instead of taking the root','√ asks: which number times itself gives '+(a*a)+'?')],a+' × '+a+' = '+(a*a)+', so the square root is '+a+'.');}
+  if(t===1){a=ri(2,6);return mk('m18','Calculate: '+EX('∛'+(a*a*a)),F(a),[TR(F(a*a*a,3),'Divided by 3 instead of taking the cube root','Find the number that, multiplied by itself three times, gives '+(a*a*a)+'.')],a+' × '+a+' × '+a+' = '+(a*a*a)+'.');}
+  if(t===2){var tri=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]);return mk('m18','Calculate: '+EX('√('+tri[0]+'² + '+tri[1]+'²)'),F(tri[2]),[TR(F(tri[0]+tri[1]),'Took the root of each part','√(a² + b²) is not a + b. Add first, then take the root.')],tri[0]+'² + '+tri[1]+'² = '+(tri[2]*tri[2])+', and √'+(tri[2]*tri[2])+' = '+tri[2]+'.');}
+  if(t===3){k=ri(2,7);n=pick([2,3,5,6,7]);return mk('m18','Simplify: '+EX('√'+(k*k*n)+' = a√'+n)+'. What is a?',F(k),[TR(F(k*k),'Did not take the root of the square factor','√(k² × n) = k√n: the square number comes out as its root.')],(k*k*n)+' = '+(k*k)+' × '+n+', so √'+(k*k*n)+' = '+k+'√'+n+'.');}
+  a=pick([[2,8],[3,12],[2,18],[5,20],[3,27],[2,32],[6,24]]);b=Math.round(Math.sqrt(a[0]*a[1]));
+  return mk('m18','Calculate: '+EX('√'+a[0]+' × √'+a[1]),F(b),[TR(F(a[0]*a[1]),'Forgot to take the root','√a × √b = √(a × b).')],'√'+a[0]+' × √'+a[1]+' = √'+(a[0]*a[1])+' = '+b+'.');
+}
+/* --- m19: percentages --- */
+function gM19(){
+  var t=ri(0,3),p=pick([5,10,15,20,25,30,35,40,60,75]),N=ri(2,30)*20,part=N*p/100;
+  var st=p+'% of '+N+' = '+N+' × '+p+' ÷ 100 = '+part+'.';
+  if(t===0)return dec('m19','Find '+EX(p+'% of '+N)+'.',F(part),[TR(F(N*p),'Forgot to divide by 100','Percent means "out of 100".'),TR(F(N-p),'Subtracted the percentage as a number','Find the part first: '+N+' × '+p+' ÷ 100.')],st);
+  if(t===1)return dec('m19','A jacket costs €'+N+'. The price goes up by '+p+'%. What is the new price in euros?',F(N+part),[TR(F(N+p),'Added the percentage as a number','Find '+p+'% of the price, then add it.'),TR(F(part),'Found only the increase','The new price is the old price plus the increase.'),TR(F(N-part),'Decreased instead of increasing','The price goes up.')],st+' New price: '+N+' + '+part+' = '+(N+part)+'.');
+  if(t===2)return dec('m19','A game costs €'+N+'. In a sale the price goes down by '+p+'%. What is the sale price in euros?',F(N-part),[TR(F(N-p),'Subtracted the percentage as a number','Find '+p+'% of the price, then subtract it.'),TR(F(part),'Found only the discount','The sale price is the old price minus the discount.'),TR(F(N+part),'Increased instead of decreasing','The price goes down.')],st+' Sale price: '+N+' − '+part+' = '+(N-part)+'.');
+  return dec('m19','What percentage is '+EX(part)+' of '+EX(N)+'? Type the number only.',F(p),[TR(F(100-p),'Found the remaining percentage','Divide the part by the whole, then multiply by 100.'),TR(F(part),'Wrote the part, not the percentage','Divide by the whole and multiply by 100.')],part+' ÷ '+N+' × 100 = '+p+'%.');
+}
+/* --- m20: expressions and brackets --- */
+function gM20(){
+  var t=ri(0,4),a,b,c,d,k;
+  if(t===0){a=ri(3,9);b=ri(2,9);c=ri(1,a-1);d=ri(1,9);var A=a-c,B=b+d;
+    return opt('m20','Simplify: '+EX(a+'x + '+b+' − '+lin(c,0)+' + '+d),lin(A,B),[[lin(a+c,B),'Lost the minus sign','The minus belongs to the term after it.'],[lin(A+B,0),'Added unlike terms','x terms and numbers cannot be added together.'],[lin(A,b-d),'Sign of a number term','Each sign belongs to the term that follows it.']],'x terms: '+a+'x − '+lin(c,0)+' = '+lin(A,0)+'. Numbers: '+b+' + '+d+' = '+B+'.');}
+  if(t===1){k=ri(2,6)*(Math.random()<.4?-1:1);a=ri(2,5);b=ri(1,7)*sgn();
+    return opt('m20','Expand: '+EX(I(k)+'('+lin(a,b)+')'),lin(k*a,k*b),[[lin(k*a,b),'Multiplied only the first term','The number outside multiplies every term in the bracket.'],[lin(k*a,-k*b),'Sign inside the bracket','Multiply the signs too: minus times minus is plus.'],[lin(k+a,k+b),'Added instead of multiplying','Expanding means multiplying.']],I(k)+' × '+a+'x = '+lin(k*a,0)+', '+I(k)+' × '+Ip(b)+' = '+I(k*b)+'.');}
+  if(t===2){do{a=ri(1,7)*sgn();b=ri(1,7)*sgn()}while(a+b===0);
+    return opt('m20','Expand and simplify: '+EX('('+lin(1,a)+')('+lin(1,b)+')'),quad(1,a+b,a*b),[[quad(1,0,a*b),'Multiplied only first by first and last by last','Each term in the first bracket multiplies each term in the second.'],[quad(1,a*b,a+b),'Swapped the sum and the product','The x coefficient is the sum, the number is the product.'],[quad(1,a+b,-a*b),'Sign of the last term','Multiply the last terms with their signs.'],[quad(1,a-b,a*b),'Sign of a middle term','Keep the sign of each term.']],'x² + '+Ip(b)+'x + '+Ip(a)+'x + '+Ip(a*b)+' = '+quad(1,a+b,a*b)+'.');}
+  if(t===3){a=ri(3,6);b=ri(1,6);c=ri(2,a-1);d=ri(1,6);var K=a-c,M=a*b+c*d;
+    return mk('m20','Expand and simplify '+EX(a+'(x + '+b+') − '+c+'(x − '+d+')')+'. What is the number term (without x)?',F(M),[TR(F(a*b-c*d),'Minus in front of a bracket','−'+c+' × (−'+d+') = +'+(c*d)+'.'),TR(F(K),'Gave the coefficient of x','The question asks for the term without x.')],a+'x + '+(a*b)+' − '+c+'x + '+(c*d)+' = '+lin(K,M)+'.');}
+  a=ri(2,6);b=ri(2,6);c=ri(2,9)*-1;var v=a*c+b;
+  return mk('m20','Find the value of '+EX(a+'x + '+b)+' when '+EX('x = '+I(c))+'.',F(v),[TR(F(-a*c+b),'Sign when substituting','Put the negative number in brackets: '+a+' × ('+I(c)+').'),TR(F(a+c+b),'Added instead of multiplying',a+'x means '+a+' × x.')],a+' × ('+I(c)+') + '+b+' = '+I(v)+'.');
+}
+/* --- m21: linear equations --- */
+function gM21(){
+  var t=ri(0,9),x=ri(2,12),a,b,c,d,e;
+  function eq(text,ans,traps,steps){return mk('m21','Solve the equation '+EX(text)+'.',F(ans),traps,steps)}
+  function w(q,ans,traps,steps){return mk('m21',q,F(ans),traps,steps)}
+  if(t===0){a=ri(2,9);b=ri(1,15)*sgn();if(Math.random()<.4)x=-x;c=a*x+b;
+    return eq(lin(a,b)+' = '+I(c),x,[TR(F(c+b,a),'Sign when moving a term','Do the same to both sides: '+(b>0?'subtract ':'add ')+Math.abs(b)+'.'),TR(F(c-b),'Did not divide by the coefficient','Divide both sides by '+a+'.')],a+'x = '+I(c-b)+', so x = '+I(x)+'.');}
+  if(t===1){a=ri(5,9);c=ri(2,a-2);if(Math.random()<.4)x=-x;b=ri(1,12)*sgn();d=(a-c)*x+b;
+    return eq(lin(a,b)+' = '+lin(c,d),x,[TR(F(d-b,a+c),'Sign when moving the x term','A term changes sign when it moves to the other side.'),TR(F(d+b,a-c),'Sign when moving a number','A term changes sign when it moves to the other side.')],lin(a-c,0)+' = '+I(d-b)+', so x = '+I(x)+'.');}
+  if(t===2){a=ri(2,6);b=ri(1,6)*sgn();c=a*(x+b);
+    return eq(a+'('+lin(1,b)+') = '+I(c),x,[TR(F(c-b,a),'Expanded only the first term',a+' multiplies both terms in the bracket.'),TR(F(c/a+b),'Sign when moving a term','Undo the operation: '+(b>0?'subtract.':'add.'))],'Expand: '+lin(a,a*b)+' = '+I(c)+'. x = '+x+'.');}
+  if(t===3){a=ri(5,8);b=ri(1,5);c=ri(2,a-2);d=a*(x-b)-c*(x+1);
+    return eq(a+'(x − '+b+') − '+c+'(x + 1) = '+I(d),x,[TR(F(d+a*b-c,a-c),'Minus in front of a bracket','−'+c+' × (+1) = −'+c+'.'),TR(F(d+b+1,a-c),'Expanded only the first term','Multiply every term in the bracket.')],lin(a-c,-a*b-c)+' = '+I(d)+', so x = '+x+'.');}
+  if(t===4){a=ri(2,6);b=ri(2,9);c=a*x+b;
+    return w('I think of a number. I multiply it by '+a+' and then add '+b+'. The answer is '+c+'. What is my number?',x,[TR(F(c+b,a),'Undid the addition the wrong way','To undo + use −.'),TR(F(c-b),'Did not divide','Undo the multiplication too.')],a+'x + '+b+' = '+c+', x = '+x+'.');}
+  if(t===5){x=ri(11,40);c=3*x+3;
+    return w('The sum of three consecutive whole numbers is '+c+'. What is the smallest of them?',x,[TR(F(x+1),'Gave the middle number','The question asks for the smallest one.'),TR(F(x+2),'Gave the largest number','The question asks for the smallest one.')],'x + (x + 1) + (x + 2) = '+c+', 3x + 3 = '+c+', x = '+x+'.');}
+  if(t===6){a=ri(2,9);x=ri(3,15);c=4*x+2*a;
+    return w('The length of a rectangle is '+a+' cm more than its width. Its perimeter is '+c+' cm. Find the width in cm.',x,[TR(F(x+a),'Gave the length','The question asks for the width.'),TR(F(c-a,2),'Forgot that the perimeter has four sides','The perimeter is 2 × (length + width).')],'2(x + x + '+a+') = '+c+', 4x + '+(2*a)+' = '+c+', x = '+x+'.');}
+  if(t===7){a=ri(3,5);x=ri(4,9);b=ri(3,8);c=(a+1)*x+2*b;
+    return w('Anna’s brother is '+a+' times as old as Anna is now. In '+b+' years the sum of their ages will be '+c+'. How old is Anna now?',x,[TR(F(c-b,a+1),'Added the years only once','Both people get '+b+' years older.'),TR(F(a*x),'Gave the brother’s age','The question asks for Anna’s age.')],'(x + '+b+') + ('+a+'x + '+b+') = '+c+', x = '+x+'.');}
+  if(t===8){b=ri(2,5);x=ri(4,20);a=pick([2,3]);c=b+a*x;
+    return w('A taxi charges €'+b+' to start plus €'+a+' for every kilometre. A journey costs €'+c+'. How many kilometres long was it?',x,[TR(F(c,a),'Forgot the starting charge','Subtract the €'+b+' first.'),TR(F(c+b,a),'Added the starting charge','The charge is part of the total, so subtract it.')],b+' + '+a+'x = '+c+', x = '+x+'.');}
+  a=ri(5,9);b=ri(3,8);x=ri(3,9);d=ri(2,6)*10;c=d+(a+b)*x;
+  return w('Tank A holds '+c+' litres and loses '+a+' litres every minute. Tank B holds '+d+' litres and gains '+b+' litres every minute. After how many minutes will they hold the same amount?',x,[TR(F(c+d,a+b),'Added the amounts','Set the two amounts equal and move terms carefully.')],c+' − '+a+'t = '+d+' + '+b+'t, '+(c-d)+' = '+(a+b)+'t, t = '+x+'.');
+}
+
 var MODS=[
  {id:'m1',title:'Number line and modulus',sub:'Opposite numbers, absolute value, comparing negatives',gen:gM1},
  {id:'m2',title:'Adding and subtracting with signs',sub:'Double minus, numbers with different signs',gen:gM2},
@@ -556,9 +664,15 @@ var MODS=[
  {id:'m12',title:'Integer exponents',sub:'§2: zero and negative exponents, powers of fractions',gen:gM12,key:true},
  {id:'m13',title:'Standard form',sub:'§3: numbers as a × 10ⁿ',gen:gM13},
  {id:'m14',title:'Value of an expression',sub:'§4: substituting negative numbers and fractions',gen:gM14,key:true},
- {id:'m15',title:'Monomials',sub:'§6–7: coefficient, degree, operations with monomials',gen:gM15}
+ {id:'m15',title:'Monomials',sub:'§6–7: coefficient, degree, operations with monomials',gen:gM15},
+ {id:'m16',title:'Rounding',sub:'decimal places, significant figures, nearest 10, 100, 1,000',gen:gM16},
+ {id:'m17',title:'HCF and LCM',sub:'factors, multiples and word problems',gen:gM17},
+ {id:'m18',title:'Roots',sub:'square roots, cube roots, simplifying surds',gen:gM18},
+ {id:'m19',title:'Percentages',sub:'percentage of a number, increase and decrease',gen:gM19},
+ {id:'m20',title:'Expressions and brackets',sub:'like terms, expanding single and double brackets',gen:gM20,key:true},
+ {id:'m21',title:'Linear equations',sub:'unknowns on both sides, brackets, word problems',gen:gM21,key:true}
 ];
-MODS.forEach(function(m){m.grade=/^m1[0-5]$/.test(m.id)?7:6});
+MODS.forEach(function(m){m.grade=/^m(1\d|2[01])$/.test(m.id)?7:6});
 MODS.sort(function(a,b){return b.grade-a.grade});
 function modOf(id){for(var i=0;i<MODS.length;i++)if(MODS[i].id===id)return MODS[i]}
 
@@ -574,8 +688,8 @@ function asChoice(t){
   });
   vals=vals.slice(0,4);
   var sh=shuffle(vals.map(function(v,i){return {v:v,ok:i===0}}));
-  var useMixed=t.form==='mixed';
-  var c={opts:sh.map(function(o){return useMixed?Hm(o.v):H(o.v)}),correct:sh.findIndex(function(o){return o.ok}),vals:sh.map(function(o){return o.v})};
+  var useMixed=t.form==='mixed',useDec=t.form==='dec';
+  var c={opts:sh.map(function(o){return useDec?DS(o.v):useMixed?Hm(o.v):H(o.v)}),correct:sh.findIndex(function(o){return o.ok}),vals:sh.map(function(o){return o.v})};
   var n=Object.assign({},t);n.choice=c;return n;
 }
 
@@ -643,6 +757,24 @@ function areaModel(){
   return s+'</svg>';
 }
 var LESSONS={
+ m16:{rule:'To round, find the last digit you keep and look at the next one: 5 or more — round up, 4 or less — keep it.<br>Decimal places are counted after the point. Significant figures are counted from the first digit that is not 0.',
+  ex:[['3.467 to 2 d.p.','The next digit is 7, so round up: 3.47.'],['48,352 to 2 s.f.','Keep 48, the next digit is 3: 48,000.'],['0.005261 to 1 s.f.','The first significant figure is 5: 0.005.']],
+  trap:'Mistake: dropping the zeros. 48,352 to 2 s.f. is 48,000, not 48.'},
+ m17:{rule:'HCF (highest common factor) is the biggest number that divides both numbers.<br>LCM (lowest common multiple) is the smallest number that both numbers divide.<br>LCM = a × b ÷ HCF.',
+  ex:[['HCF of 24 and 36','Common factors 1, 2, 3, 4, 6, 12. HCF = 12.'],['LCM of 6 and 8','Multiples of 8: 8, 16, 24. 24 is also a multiple of 6.'],['Buses every 6 and 8 minutes','They meet again after LCM = 24 minutes.']],
+  trap:'Choose the method: "longest equal pieces" needs the HCF, "next time together" needs the LCM.'},
+ m18:{rule:'√a is the number whose square is a. ∛a is the number whose cube is a.<br>√a × √b = √(a × b). To simplify a surd, take out the biggest square factor: √50 = √(25 × 2) = 5√2.',
+  ex:[['√144','12, because 12 × 12 = 144.'],['∛27','3, because 3 × 3 × 3 = 27.'],['√72','√(36 × 2) = 6√2.']],
+  trap:'Mistake: √(9 + 16) = 3 + 4. Add first: √25 = 5.'},
+ m19:{rule:'Percent means "out of 100". To find p% of N: N × p ÷ 100.<br>Increase: add the part to the old value. Decrease: subtract it.<br>What percentage is a of b: a ÷ b × 100.',
+  ex:[['15% of 80','80 × 15 ÷ 100 = 12.'],['€60 increased by 20%','20% of 60 = 12, new price €72.'],['€60 decreased by 20%','60 − 12 = €48.']],
+  trap:'Mistake: adding the percentage as a number. €60 up by 20% is €72, not €80.'},
+ m20:{rule:'An expression has no "=" sign. You simplify it.<br>Like terms have the same letters and the same powers: only they can be added.<br>Expanding: the number outside multiplies every term inside. Double brackets: each term by each term.',
+  ex:[['6x + 4 − 2x + 3','Collect like terms: 4x + 7.'],['4(a − 3) − 2(a + 5)','4a − 12 − 2a − 10 = 2a − 22.'],['(x + 2)(x + 5)','x² + 5x + 2x + 10 = x² + 7x + 10.']],
+  trap:'A minus in front of a bracket changes every sign inside.'},
+ m21:{rule:'An equation has an "=" sign. You solve it: find the number that makes it true.<br>It is like a balance: do the same to both sides.<br>Order: expand brackets, collect like terms, move x to one side and numbers to the other, divide. Check by substituting.',
+  ex:[['2x + 5 = 17','Subtract 5: 2x = 12. Divide by 2: x = 6.'],['5x + 3 = 2x + 15','Subtract 2x and 3: 3x = 12, x = 4.'],['3(x + 2) = 18','3x + 6 = 18, x = 4.']],
+  trap:'When a term moves to the other side, its sign changes.'},
  m10:{rule:'The power aⁿ is a product of n equal factors, each equal to a: 2⁴ = 2 × 2 × 2 × 2 = 16. The number a is the base, n is the exponent (index).<br>Sign: a negative number to an even power is positive, to an odd power is negative. (−2)³ = −8, (−2)⁴ = 16. Without brackets the minus is not part of the power: −2⁴ = −(2 × 2 × 2 × 2) = −16.<br>A whole fraction is raised to a power: (2/3)³ = 8/27.',
   ex:[['3⁴','3 × 3 × 3 × 3 = 81.'],['(−2)³','Three factors of −2, three minus signs: −8.'],['−3²','Power first: 3² = 9, then the minus: −9.'],['(2/5)²','4/25: raise the numerator and the denominator.']],
   trap:'Mistake: multiplying the base by the exponent. 2⁴ is 16, not 8.'},
@@ -721,7 +853,7 @@ function modStatus(id,p){
   return '';
 }
 function nextStep(p){
-  if(!p.diag)return {text:'Start with the diagnostic test: 14 questions, about 7 minutes. It shows which topics to revise.',btn:'Take the diagnostic test',act:'diag'};
+  if(!p.diag)return {text:'Start with the diagnostic test: 20 questions, about 12 minutes. It shows which topics to revise.',btn:'Take the diagnostic test',act:'diag'};
   var order=['m7','m8','m9','m6','m5','m4','m3','m2','m1'];
   var need=(p.diag.need||[]).filter(function(id){return !p.passed[id]});
   need.sort(function(a,b){return MODS.findIndex(function(m){return m.id===a})-MODS.findIndex(function(m){return m.id===b})});
@@ -731,7 +863,7 @@ function nextStep(p){
 
 /* ================= Сводный тест по дробям: 40 вопросов, закрепление после ошибок ================= */
 var FRAC_N=40;
-var SVOD={frac40:{title:'Mixed test on fractions',plan:{m5:8,m6:8,m7:8,m8:8,m9:8},about:'topics 5–9 (fractions)'},alg40:{title:'Mixed test for Year 7',plan:{m10:7,m11:7,m12:7,m13:5,m14:7,m15:7},about:'topics 10–15 (powers, expressions, monomials)'}};
+var SVOD={frac40:{title:'Mixed test on fractions',plan:{m5:8,m6:8,m7:8,m8:8,m9:8},about:'topics 5–9 (fractions)'},alg40:{title:'Mixed test for Year 7',plan:{m10:7,m11:7,m12:7,m13:5,m14:7,m15:7},about:'topics 10–15 (powers, expressions, monomials)'},term40:{title:'Autumn term revision',plan:{m16:6,m17:6,m18:5,m19:7,m20:8,m21:8},about:'rounding, HCF and LCM, roots, percentages, brackets, equations'}};
 function sigOf(q){return q.replace(/<span class="fr"><span>[^<]*<\/span><span>[^<]*<\/span><\/span>/g,'F').replace(/<[^>]+>/g,'').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
 function fracMain(kind){
   var ids=[],pl=SVOD[kind].plan;Object.keys(pl).forEach(function(id){for(var k=0;k<pl[id];k++)ids.push(id)});ids=shuffle(ids);
@@ -797,10 +929,10 @@ function buildTasks(kind,modId){
   var tasks=[],i;
   if(kind==='check'){for(i=0;i<CHECK_N;i++)tasks.push(typedGen(modId));}
   if(kind==='diag'){
-    ['m10','m11','m12','m13','m14','m14','m15','m15','m2','m6','m7','m8','m9','m4'].forEach(function(id){tasks.push(typedGen(id))});
+    ['m10','m11','m12','m13','m14','m14','m15','m15','m16','m17','m18','m19','m20','m21','m2','m6','m7','m8','m9','m4'].forEach(function(id){tasks.push(typedGen(id))});
   }
   if(kind==='final'){
-    var plan={m10:2,m11:2,m12:2,m13:1,m14:3,m15:3,m3:1,m6:1,m7:2,m8:2,m9:1};
+    var plan={m10:2,m11:2,m12:2,m13:1,m14:3,m15:3,m16:2,m17:2,m18:2,m19:3,m20:3,m21:4,m3:1,m6:1,m7:2,m8:2,m9:1};
     Object.keys(plan).forEach(function(id){for(var k=0;k<plan[id];k++)tasks.push(typedGen(id))});
     tasks=shuffle(tasks);
   }
@@ -834,7 +966,7 @@ function bindHeader(){
 }
 
 /* Словарик: английский термин и русский перевод */
-var TERMS={"m1": [["number line", "числовая прямая"], ["modulus / absolute value", "модуль"], ["opposite numbers", "противоположные числа"], ["negative", "отрицательный"]], "m2": [["integer", "целое число"], ["sum", "сумма"], ["difference", "разность"], ["sign", "знак"]], "m3": [["product", "произведение"], ["quotient", "частное"], ["factor", "множитель"], ["even / odd", "чётный / нечётный"]], "m4": [["brackets", "скобки"], ["order of operations (BIDMAS)", "порядок действий"], ["expand", "раскрыть скобки"]], "m5": [["fraction", "дробь"], ["numerator", "числитель"], ["denominator", "знаменатель"], ["mixed number", "смешанное число"], ["improper fraction", "неправильная дробь"], ["simplify", "сократить"], ["common factor", "общий делитель"]], "m6": [["common denominator", "общий знаменатель"], ["lowest common denominator (LCD)", "наименьший общий знаменатель"], ["add / subtract", "сложить / вычесть"]], "m7": [["multiply", "умножить"], ["cancel", "сократить при умножении"], ["of (3/4 of)", "от (3/4 от)"]], "m8": [["divide", "разделить"], ["divisor", "делитель"], ["dividend", "делимое"], ["reciprocal", "обратное число"]], "m9": [["negative fraction", "отрицательная дробь"], ["term", "слагаемое, член"]], "m10": [["power", "степень"], ["base", "основание"], ["exponent / index", "показатель"], ["squared / cubed", "в квадрате / в кубе"]], "m11": [["laws of exponents (index laws)", "свойства степеней"], ["same base", "одинаковое основание"]], "m12": [["integer exponent", "целый показатель"], ["zero exponent", "нулевая степень"], ["reciprocal", "обратное число"]], "m13": [["standard form / scientific notation", "стандартный вид числа"], ["decimal point", "десятичная запятая"], ["decimal place", "десятичный знак"]], "m14": [["expression", "выражение"], ["variable", "переменная"], ["substitute", "подставить"], ["value", "значение"]], "m15": [["monomial", "одночлен"], ["coefficient", "коэффициент"], ["degree", "степень одночлена"], ["like terms", "подобные слагаемые"]]};
+var TERMS={"m16": [["to round","округлить"],["decimal places (d.p.)","знаки после запятой"],["significant figures (s.f.)","значащие цифры"],["nearest hundred","до сотен"]], "m17": [["factor","делитель"],["multiple","кратное"],["highest common factor (HCF)","наибольший общий делитель"],["lowest common multiple (LCM)","наименьшее общее кратное"]], "m18": [["square root","квадратный корень"],["cube root","кубический корень"],["surd","иррациональный корень"],["square number","квадрат числа"]], "m19": [["percentage","процент"],["increase","увеличить, повышение"],["decrease","уменьшить, снижение"],["sale price","цена со скидкой"]], "m20": [["expression","выражение"],["term","слагаемое, член выражения"],["like terms","подобные слагаемые"],["to expand","раскрыть скобки"],["to simplify","упростить"]], "m21": [["equation","уравнение"],["to solve","решить"],["unknown","неизвестное"],["consecutive numbers","последовательные числа"],["perimeter","периметр"]], "m1": [["number line", "числовая прямая"], ["modulus / absolute value", "модуль"], ["opposite numbers", "противоположные числа"], ["negative", "отрицательный"]], "m2": [["integer", "целое число"], ["sum", "сумма"], ["difference", "разность"], ["sign", "знак"]], "m3": [["product", "произведение"], ["quotient", "частное"], ["factor", "множитель"], ["even / odd", "чётный / нечётный"]], "m4": [["brackets", "скобки"], ["order of operations (BIDMAS)", "порядок действий"], ["expand", "раскрыть скобки"]], "m5": [["fraction", "дробь"], ["numerator", "числитель"], ["denominator", "знаменатель"], ["mixed number", "смешанное число"], ["improper fraction", "неправильная дробь"], ["simplify", "сократить"], ["common factor", "общий делитель"]], "m6": [["common denominator", "общий знаменатель"], ["lowest common denominator (LCD)", "наименьший общий знаменатель"], ["add / subtract", "сложить / вычесть"]], "m7": [["multiply", "умножить"], ["cancel", "сократить при умножении"], ["of (3/4 of)", "от (3/4 от)"]], "m8": [["divide", "разделить"], ["divisor", "делитель"], ["dividend", "делимое"], ["reciprocal", "обратное число"]], "m9": [["negative fraction", "отрицательная дробь"], ["term", "слагаемое, член"]], "m10": [["power", "степень"], ["base", "основание"], ["exponent / index", "показатель"], ["squared / cubed", "в квадрате / в кубе"]], "m11": [["laws of exponents (index laws)", "свойства степеней"], ["same base", "одинаковое основание"]], "m12": [["integer exponent", "целый показатель"], ["zero exponent", "нулевая степень"], ["reciprocal", "обратное число"]], "m13": [["standard form / scientific notation", "стандартный вид числа"], ["decimal point", "десятичная запятая"], ["decimal place", "десятичный знак"]], "m14": [["expression", "выражение"], ["variable", "переменная"], ["substitute", "подставить"], ["value", "значение"]], "m15": [["monomial", "одночлен"], ["coefficient", "коэффициент"], ["degree", "степень одночлена"], ["like terms", "подобные слагаемые"]]};
 function glossRows(a){return '<table class="gl"><tbody>'+a.map(function(t){return '<tr><th scope="row">'+t[0]+'</th><td lang="ru">'+t[1]+'</td></tr>'}).join('')+'</tbody></table>'}
 function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;a.push(t)}})});a.sort(function(x,y){return x[0].localeCompare(y[0])});return '<section class="sheet"><details><summary>Glossary: all key words with Russian</summary>'+glossRows(a)+'</details></section>'}
 
@@ -853,7 +985,7 @@ function renderHome(){
     return o+'</div>';
   }
   h+='<section class="sheet"><h3>Basics: signs and fractions</h3><p class="note">Year 6 material. You need it to solve Year 7 questions without mistakes in signs and fractions.</p>'+modList(6)+'</section>';
-  h+='<section class="sheet"><h3>Year 7 course</h3><p class="note">Algebra topics: powers, expressions, monomials.</p>'+modList(7)+'</section>';
+  h+='<section class="sheet"><h3>Year 7 course</h3><p class="note">Algebra topics: powers, expressions, monomials. Autumn term: rounding, HCF and LCM, roots, percentages, brackets, equations.</p>'+modList(7)+'</section>';
   h+='<section class="sheet"><div class="row between"><div><h3>Final test</h3><p class="note">20 questions: type your answers.'+(p.final?' Best result: '+p.final.score+' of '+p.final.max+'.':'')+'</p></div><button class="btn main" id="fn">Take the test</button></div></section>';
   Object.keys(SVOD).forEach(function(k){var best=p.svod[k];
     h+='<section class="sheet"><div class="row between"><div><h3>'+SVOD[k].title+'</h3><p class="note">'+FRAC_N+' questions on '+SVOD[k].about+': you either type the answer or tick the true statements. After a mistake you practise: 2 new questions on the same kind of example, and sets of 4 if you make another mistake.'+(best?' Best result: '+best.score+' of '+best.max+'.':'')+'</p></div><button class="btn main" data-svod="'+k+'">Start</button></div></section>'});
@@ -991,7 +1123,7 @@ function submit(){
     if(r.picked===null)return;
     var ok=r.picked===t.choice.correct;
     if(ok)fb={res:'ok'};
-    else{var v=t.choice.vals[r.picked];fb=v?wrongOf(t,v):{res:'wrong',type:'Sign of the answer',msg:''};fb.res='wrong'}
+    else{var v=t.choice.vals[r.picked];var mm=t.choice.msgs&&t.choice.msgs[r.picked];fb=v?wrongOf(t,v):mm?{type:mm.type,msg:mm.msg}:{res:'wrong',type:'Sign of the answer',msg:''};fb.res='wrong'}
   }else{
     fb=judge(t,r.input);
     if(fb.res==='invalid'||fb.res==='form'){r.fb=fb;r.phase='ask';render();return}
