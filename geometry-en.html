@@ -6,6 +6,9 @@
 .words{display:flex;flex-wrap:wrap;gap:8px}.words .term{border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
 #termdlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:min(440px,92vw);background:var(--paper);color:var(--ink)}
 #termdlg::backdrop{background:rgba(0,0,0,.4)}#termdlg .in{padding:20px;display:flex;flex-direction:column;gap:12px}#termdlg p,#termdlg h3{margin:0}
+/* Practice progress */
+.bar.half{position:relative;overflow:visible;height:12px;border-radius:6px}.bar.half>i{border-radius:6px;background:var(--pen);transition:width .5s}.bar.half::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.way{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}.box summary{cursor:pointer;color:var(--ink-soft);min-height:32px}
 /* Buddies */
 .buddy{display:flex;align-items:center;gap:14px}
 .buddy .toon{width:112px;flex:none;cursor:pointer}.buddy.big .toon{width:160px}
@@ -887,7 +890,12 @@ function drawG7(){
     'A perpendicular makes a right angle of 90° with the segment. If AB goes a squares right and b down, the perpendicular goes b squares left and a squares down.','perpendicular to AB at point A','Not a right angle');
 }
 var DRAWERS={g1:drawG1,g3:drawG3,g5:drawG5,g6:drawG6,g7:drawG7};
-function drawGen(id){return DRAWERS[id]?DRAWERS[id]():null}
+function drawGen(id){
+  if(!DRAWERS[id])return null;
+  var R=Math.random,dice=[],t;Math.random=function(){var v=R();dice.push(v);return v};
+  try{t=DRAWERS[id]()}finally{Math.random=R}
+  t.drawId=id;t.dice=dice;return t;
+}
 
 function drawHTML(t){
   return '<div class="fig"><canvas id="board" width="960" height="660" aria-label="Squared grid for drawing"></canvas></div>'+
@@ -1430,7 +1438,10 @@ function buildTasks(kind,modId){
       items=shuffle(items)}}
   return items.map(function(x){return x[1]});
 }
-function startRun(kind,modId){
+function startRun(kind,modId,again){
+  if(modOf(modId))st.mod=modId;
+  var old=again?null:savedRun(kind,modId);
+  if(old){st.run=old;st.view='run';render();window.scrollTo(0,0);return}
   var tasks=kind==='daily'?dailyTasks():withTerms(kind==='train'?trainTasks(modId,TRAIN_N):buildTasks(kind,modId),kind);
   st.run={kind:kind,mod:modId||null,tasks:tasks,i:0,results:[],phase:'ask',fb:null,input:'',picked:null,sel:[]};
   st.view='run';render();window.scrollTo(0,0);
@@ -1450,7 +1461,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.241226.15'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.251226.1'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1476,7 +1487,7 @@ var CHECK_N=8,CHECK_PASS=7,MISS_MAX=1; /* проверка темы: задан�
 function render(){
   if(st.view==='home')return st.tab==='parent'?renderParent():renderHome();
   if(st.view==='lesson')return renderLesson();
-  if(st.view==='run')return renderRun();
+  if(st.view==='run'){renderRun();keepRun();return}
   if(st.view==='summary')return renderSummary();
 }
 function header(){
@@ -1496,6 +1507,7 @@ function glossAll(){var seen={},a=[];MODS.forEach(function(m){(TERMS[m.id]||[]).
 function renderHome(){
   var p=progress(),ns=nextStep(p);
   var h=header();
+  h+=savedCard();
   h+=dailyCard();
   h+='<section class="sheet"><div class="next"><div class="meta">Next step</div><p>'+ns.text+'</p><div><button class="btn pen" id="nx">'+ns.btn+'</button></div></div></section>';
   CHAPS.forEach(function(c){
@@ -1527,14 +1539,16 @@ function renderLesson(){
   var lock=checkLocked(st.mod,progress()),m=modOf(st.mod),L=LESSONS[m.id],arr=MODS.filter(function(x){return x.ch===m.ch}),i=arr.indexOf(m);
   var h='<div class="top"><div class="brand">Chapter '+m.ch+'<small>'+m.par+', topic '+(i+1)+' of '+arr.length+'</small></div><button class="btn sm" id="back">All topics</button></div>';
   h+='<section class="sheet"><div class="steps"><span class="step" aria-current="true">1 Explanation</span><span class="step">2 Practice</span><span class="step">3 Check</span></div><h2>'+m.title+'</h2>';
+  var sc=savedRun('check',m.id),sp=savedRun('train',m.id);
+  if(checkLocked(m.id,progress()))h+=lockBox(m.id);
   if(TERMS[m.id])h+='<div class="box"><div class="h">Key words: tap to see the meaning</div>'+glossRows(TERMS[m.id])+'</div>';
   h+='<div class="box rule"><div class="h">Rule</div><p class="math">'+L.rule+'</p></div>';
   if(L.pic)h+='<div class="box">'+L.pic+(L.picNote?'<p class="note">'+L.picNote+'</p>':'')+'</div>';
   h+='<div class="box"><div class="h">Worked examples</div>';
   L.ex.forEach(function(e){h+='<p class="math"><b>'+e[0]+'</b> — '+e[1]+'</p>'});
   h+='</div><div class="box warn"><div class="h">Common mistake</div><p>'+L.trap+'</p></div>';
-  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">Practice: '+TRAIN_N+' questions</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>Check: '+CHECK_N+' questions</button></div>';
-  h+='<p class="note">'+(lock?'The last check did not count. To retake it, first solve '+UNLOCK_N+' examples in the practice.':'To pass the check you may make only one mistake, key words included. A parent will see the result.')+'</p></section>';
+  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">'+(sp?'Continue practice: '+whereText(sp):'Practice: '+TRAIN_N+' questions')+'</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>'+(sc?'Continue the check: '+whereText(sc):'Check: '+CHECK_N+' questions')+'</button></div>';
+  h+='<p class="note">'+'To pass the check you may make only one mistake, key words included. A parent will see the result.'+'</p></section>';
   app.innerHTML=h;
   document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
   document.getElementById('tr').onclick=function(){startRun('train',m.id)};
@@ -1545,7 +1559,8 @@ function renderRun(){
   var r=st.run,t=r.tasks[r.i],total=r.tasks.length;
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div>';
   h+='<section class="sheet">';
-  if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for '+qpos(r).name.toLowerCase()+' '+qpos(r).k:qpos(r).name+' '+qpos(r).k+' of '+qpos(r).n)+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(qpos(r).k-1)+'" aria-valuemax="'+qpos(r).n+'"><i style="width:'+Math.round((qpos(r).k-1)/qpos(r).n*100)+'%"></i></div>';
+  if(r.kind==='train')h+=trainMeta(r);
+  else if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for '+qpos(r).name.toLowerCase()+' '+qpos(r).k:qpos(r).name+' '+qpos(r).k+' of '+qpos(r).n)+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(qpos(r).k-1)+'" aria-valuemax="'+qpos(r).n+'"><i style="width:'+Math.round((qpos(r).k-1)/qpos(r).n*100)+'%"></i></div>';
   else h+='<span class="meta">Correct: '+r.results.filter(function(x){return x.ok}).length+' of '+r.results.length+'</span>';
   h+='<div class="q">'+t.q+'</div>';
   var locked=r.phase==='fb';
@@ -1601,22 +1616,11 @@ function renderRun(){
   if(!locked&&!t.choice&&!t.multi&&!t.draw)h+='<p class="note">Type numbers using digits. Use a decimal point, for example 4.5.</p>';
   h+='</section>';
   app.innerHTML=h;
-  document.getElementById('quit').onclick=function(){
-    if(confirmQuit()){st.view=r.kind==='train'?'lesson':'home';render()}
-  };
+  document.getElementById('quit').onclick=function(){keepRun();st.view=r.kind==='train'?'lesson':'home';render();window.scrollTo(0,0)};
   bindRun();
   var inp=document.getElementById('in');if(inp&&!locked&&!t.multi)inp.focus({preventScroll:true});
 }
 var COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-var quitArm=0;
-function confirmQuit(){
-  /* окна подтверждения в странице не работают: нужен второй клик */
-  var now=Date.now();
-  if(now-quitArm<4000)return true;
-  quitArm=now;
-  var b=document.getElementById('quit');if(b)b.textContent='Press again: results will not be saved';
-  return false;
-}
 var PRAISE=['Correct!','Excellent!','Keep it up!','Well done!','Spot on!','Great!'];
 function burst(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -1719,6 +1723,7 @@ async function finishRun(){
   if(r.kind==='final'){ev.mark=markOf(score/max);ev.need=Object.keys(badMods)}
   if(r.kind==='daily')ev.mods=r.results.map(function(x){return x.mod});
   r.ev=ev;r.badMods=Object.keys(badMods);
+  dropRun(r.kind,r.mod);if(r.kind==='check'&&!ev.passed)dropRun('train',r.mod); /* after a failed check the practice starts from zero */
   st.view='summary';render();window.scrollTo(0,0);
   await saveEvent(ev);
   if(st.view==='summary')render();
@@ -1744,7 +1749,7 @@ function renderSummary(){
   var h='<div class="top"><div class="brand">'+esc(ev.title)+'</div></div><section class="sheet"><div class="meta">Result</div>';
   h+='<div class="score"><span class="big">'+ev.score+'<span style="font-size:.45em;color:var(--ink-soft)"> / '+ev.max+'</span></span>'+(ev.mark?'<span class="mark" title="Approximate mark">'+ev.mark+'</span>':'')+'</div>';
   if(r.vocab&&r.vocab.length)h+='<p>Key words: '+r.vocab.filter(function(x){return x.ok}).length+' of '+r.vocab.length+' right on the first try.</p>';
-  if(r.kind==='check')h+='<p>'+(ev.passed?'Topic passed.':'Only one mistake is allowed, key words included. To retake it, first solve '+UNLOCK_N+' examples in the practice.')+'</p>';
+  if(r.kind==='check')h+=ev.passed?'<p>Topic passed.</p>':failBox(r,ev);
   if(r.kind==='train')h+='<p>Practice finished. You can now retake the topic check.</p>';
   if(r.kind==='diag')h+='<p>'+(ev.need.length?'Topics to revise: '+ev.need.map(function(id){return modOf(id).title}).join('; ')+'.':'No mistakes: you can go on to the final test.')+'</p>';
   if(r.kind==='final')h+='<p class="note">The mark out of 10 is approximate.</p>';
@@ -1755,7 +1760,7 @@ function renderSummary(){
   h+='<p class="note" id="sv">'+(msg==='sent'?'Result sent to your parent.':msg==='fail'?'Result not sent; it is saved on this device.':msg==='local'?'Result saved on this device.':'Saving the result…')+'</p>';
   if(msg!=='sent')h+='<div class="box"><div class="h">Result for Dad</div><p class="note">Send your result to Dad: press "Send via Telegram".</p><pre class="rp" id="rp">'+esc(reportText(ev))+'</pre><div class="row"><a class="btn main lnk" id="tg" target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url='+encodeURIComponent(location.href.split('#')[0])+'&text='+encodeURIComponent(reportText(ev))+'">Send via Telegram</a><button class="btn sm" id="cp">Copy</button><span class="note" id="cpn"></span></div><p class="note">In Telegram choose Dad\'s contact and press Send. If Telegram did not open, copy the text and send it yourself.</p></div>';
   h+='<div class="row">';
-  if(r.kind==='check'&&!ev.passed){h+='<button class="btn main" id="totrain">Do the practice</button><button class="btn" id="home">All topics</button>'}
+  if(r.kind==='check'&&!ev.passed){h+='<button class="btn main" id="totrain">Go to practice: solve '+UNLOCK_N+' of '+TRAIN_N+'</button><button class="btn" id="home">All topics</button>'}
   else if(r.kind==='train'){h+='<button class="btn main" id="tolesson">Topic and check</button><button class="btn" id="home">All topics</button>'}
   else h+='<button class="btn main" id="home">All topics</button>';
   h+='</div></section>';
@@ -1850,7 +1855,7 @@ function qpos(r){
   return {k:r.tasks.slice(0,r.i+1).filter(same).length,n:r.tasks.filter(same).length,name:t.vocab?'Key word':'Question'};
 }
 /* ---------- A failed topic check stays closed until half of a practice is done ---------- */
-var UNLOCK_N=6;
+var UNLOCK_N=TRAIN_N/2;
 /* counts correctly solved examples in practice; key words do not count */
 function practiceStep(r,t,fb){
   if(r.kind!=='train'||t.vocab||fb.res!=='ok')return;
@@ -1858,7 +1863,7 @@ function practiceStep(r,t,fb){
   if(r.done!==UNLOCK_N)return;
   var wasLocked=checkLocked(r.mod,progress());
   saveEvent({kind:'unlock',mod:r.mod,title:'Half of the practice: '+modOf(r.mod).title,score:UNLOCK_N,max:UNLOCK_N,errors:{}});
-  if(wasLocked)fb.extra=(fb.extra||'')+'<div class="fb ok"><b>The topic check is open again.</b></div>';
+  setTimeout(function(){halfWindow(r,wasLocked)},900);
 }
 /* ---------- A wrong answer brings a similar question, until it is answered correctly ---------- */
 function simSig(q){return q.replace(/<[^>]+>/g,'').replace(/\b[A-Z]{1,4}\b/g,'@').replace(/\d+/g,'#').replace(/\s+/g,' ').trim()}
@@ -1931,6 +1936,79 @@ if(typeof MutationObserver!=='undefined'){
   new MutationObserver(function(){linkTerms(app)}).observe(app,{childList:true,subtree:true});
   linkTerms(app);
 }
+/* ---------- Unfinished runs: a test or practice can be left at any moment and continued ---------- */
+function runsRead(){try{return JSON.parse(localStorage.getItem(LS+'_runs')||'{}')||{}}catch(e){return {}}}
+function runsWrite(m){try{localStorage.setItem(LS+'_runs',JSON.stringify(m))}catch(e){}}
+function runKey(kind,mod){return kind+':'+(mod||'')}
+function keepRun(){var r=st.run,m;if(!r||r.ev)return;m=runsRead();r.ts=Date.now();m[runKey(r.kind,r.mod)]=r;runsWrite(m)}
+function dropRun(kind,mod){var m=runsRead();delete m[runKey(kind,mod)];runsWrite(m)}
+function savedRun(kind,mod){
+  var r=runsRead()[runKey(kind,mod)];
+  if(!r||!r.tasks||!r.tasks[r.i])return null;
+  if(kind==='daily'&&new Date(r.ts).toDateString()!==new Date(Date.now()).toDateString())return null;
+  try{r.tasks=r.tasks.map(function(t,k){
+    /* questions of one extra set share its state */
+    if(t.rem&&t.rem.k>1&&r.tasks[k-1].rem)t.rem.blk=r.tasks[k-1].rem.blk;
+    return reviveTask(t)})}catch(e){return null}
+  return r;
+}
+function savedList(){
+  var m=runsRead();
+  return Object.keys(m).map(function(k){return savedRun(m[k].kind,m[k].mod)}).filter(Boolean).sort(function(a,b){return b.ts-a.ts});
+}
+function whereText(r){
+  if(r.kind==='train')return (r.done||0)+' of '+TRAIN_N+' solved';
+  if(SVOD_KIND(r.kind)){var n=r.tasks.slice(0,r.i+1).filter(function(t){return !t.rem}).length;return 'question '+n+' of '+r.tasks.filter(function(t){return !t.rem}).length}
+  var q=qpos(r);return q.name.toLowerCase()+' '+q.k+' of '+q.n;
+}
+function savedCard(){
+  var l=savedList();if(!l.length)return '';
+  return '<section class="sheet goon"><h3>Continue where you stopped</h3>'+l.map(function(r){
+    var a=' data-kind="'+r.kind+'" data-of="'+(r.mod||'')+'"';
+    return '<div class="row between"><div><b>'+runTitle(r)+'</b><p class="note">Stopped at '+whereText(r)+'. Answers&nbsp;saved.</p></div><div class="row"><button type="button" class="btn main" data-go-on'+a+'>Continue</button>'+(r.kind==='check'?'':'<button type="button" class="btn sm" data-over'+a+'>Start over</button>')+'</div></div>'}).join('')+'</section>';
+}
+/* ---------- The way back to a failed check: practice, half of it, check ---------- */
+function solvedOf(mod){var r=savedRun('train',mod);return r?r.done||0:0}
+function bar(n,of,half){return '<div class="bar'+(half?' half':'')+'" role="progressbar" aria-valuenow="'+n+'" aria-valuemin="0" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
+function trainMeta(r){
+  var t=r.tasks[r.i],n=Math.min(r.done||0,TRAIN_N),left=UNLOCK_N-n,lock=checkLocked(r.mod,progress()),q=qpos(r);
+  return '<div class="row between"><span class="meta">Practice: '+n+' of '+TRAIN_N+' solved</span><span class="meta">'+Math.round(n/TRAIN_N*100)+'%</span></div>'+bar(n,TRAIN_N,true)+
+    '<div class="row between"><p class="note">'+(left>0?(lock?'Solve '+left+' more to open the check again.':left+' more to reach halfway.'):'Halfway done: the check is open.')+'</p>'+(left>0?'':'<button type="button" class="btn sm" data-to-check="'+r.mod+'">Take the check</button>')+'</div>'+
+    (t.vocab?'<span class="meta">'+(t.retry?'Try again: key word ':'Warm-up: key word ')+q.k+' of '+q.n+'</span>':t.retry?'<span class="meta">Try again: a similar question</span>':'');
+}
+function lockBox(mod){
+  var n=Math.min(solvedOf(mod),UNLOCK_N);
+  return '<div class="box warn nolink"><div class="h">The check is locked for now</div><p>Solve at least <b>'+UNLOCK_N+' of the '+TRAIN_N+'</b> practice questions (50%) and it opens again. Solved so far: <b>'+n+'&nbsp;of&nbsp;'+UNLOCK_N+'</b>.</p>'+bar(n,UNLOCK_N)+'</div>';
+}
+function failBox(r,ev){
+  var m=ev.max-ev.score+(r.vocab||[]).filter(function(x){return !x.ok}).length;
+  return '<div class="box warn nolink"><div class="h">Not passed yet: what to do now</div><p>You made <b>'+m+' mistakes</b>. Only '+MISS_MAX+' is allowed, key words included.</p><ol class="way"><li>Open the practice for this topic. It has <b>'+TRAIN_N+' questions</b>.</li><li>Solve at least <b>'+UNLOCK_N+' of the '+TRAIN_N+'</b> (50%). If you get one wrong, you will get a similar one to&nbsp;try&nbsp;again.</li><li>The check opens again, with new questions.</li></ol>'+
+    '<details><summary>Show in Russian</summary><p lang="ru">Ошибок: '+m+', а можно не больше '+MISS_MAX+' вместе с вопросами на слова. Открой практику по этой теме: в ней '+TRAIN_N+' вопросов. Реши верно хотя бы '+UNLOCK_N+' из '+TRAIN_N+' (50%), и проверка откроется снова, с новыми вопросами.</p></details></div>';
+}
+function halfWindow(r,wasLocked){
+  if(st.run!==r||st.view!=='run'||document.querySelector('.sure'))return;
+  var all=r.done>=TRAIN_N,k=who(),o=document.createElement('div');o.className='sure nolink';
+  var head=all?'All '+TRAIN_N+' solved: 100%!':'Halfway: '+r.done+' of '+TRAIN_N+' solved!';
+  o.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-label="'+head+'">'+(CAST[k]?mascot(k,lineOf(k,'good'),'big'):'')+'<h3>'+head+'</h3><p>'+(all?'The practice is complete. Now take the check.':(wasLocked?'The check is open again. You can go back and retake it now':'You can take the check now')+', or finish the practice first.')+'</p>'+bar(r.done,TRAIN_N,true)+'<div class="row"><button type="button" class="btn main" data-to-check="'+r.mod+'">'+(wasLocked?'Retake the check':'Take the check')+'</button><button type="button" class="btn" data-stay>'+(all?'Back to the topic':'Keep practising')+'</button></div></div>';
+  document.body.appendChild(o);if(CAST[k])animate(o,k,CHEER[0]);sound('tada');
+  var b=o.querySelector('[data-stay]');
+  b.onclick=function(){o.remove();if(all)endTrain(r);else{var n=document.getElementById('nxt');if(n)n.focus()}};
+  o.addEventListener('keydown',function(e){if(e.key==='Escape')b.click()});b.focus();
+}
+function endTrain(r){dropRun('train',r.mod);st.run=null;st.mod=r.mod;st.view='lesson';render();window.scrollTo(0,0)}
+document.addEventListener('click',function(e){
+  var f=function(s){return e.target.closest&&e.target.closest(s)},b;
+  if(b=f('[data-go-on]'))startRun(b.dataset.kind,b.dataset.of||null);
+  else if(b=f('[data-over]')){if(b.dataset.sure)startRun(b.dataset.kind,b.dataset.of||null,true);else{b.dataset.sure='1';b.textContent='Erase answers and start over?'}}
+  else if(b=f('[data-to-check]')){var o=f('.sure'),r=st.run;if(o)o.remove();if(r&&r.kind==='train'&&r.done>=TRAIN_N)dropRun('train',r.mod);startRun('check',b.dataset.toCheck)}
+});
+/* a drawing question is checked by a function, which cannot be saved: the same random numbers build it again */
+function reviveTask(t){
+  if(!t.draw)return t;
+  var R=Math.random,k=0,n;Math.random=function(){return t.dice[k++]};
+  try{n=DRAWERS[t.drawId]()}finally{Math.random=R}
+  t.draw=n.draw;return t;
+}
 /* ---------- Daily 5: five mixed examples from topics already studied ---------- */
 var DAILY_N=5;
 /* passed topics; while there are fewer than two, topics already tried are added */
@@ -1957,7 +2035,7 @@ function dailyDone(){
 function dailyCard(){
   var n=dailyTopics().length,d=dailyDone();
   var text=!n?'Opens after your first topic check.':d?'Done today: '+d.score+' of '+d.max+' right on the first try. Come back tomorrow, or play once more.':'Five mixed examples from topics you have studied. About 5 minutes.';
-  return '<section class="sheet daily"><h3>Daily 5</h3><p class="note">'+text+'</p><div><button type="button" class="btn'+(d||!n?'':' main')+'" id="daily"'+(n?'':' disabled')+'>'+(d?'Once more':'Start')+'</button></div></section>';
+  return '<section class="sheet daily"><h3>Daily 5</h3><p class="note">'+text+'</p><div><button type="button" class="btn'+(d||!n?'':' main')+'" id="daily"'+(n?'':' disabled')+'>'+(savedRun('daily')?'Continue':d?'Once more':'Start')+'</button></div></section>';
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('#daily');if(b&&!b.disabled)startRun('daily');
@@ -2465,7 +2543,7 @@ function decorate(){
     var names={auto:'Surprise me'};KEYS.forEach(function(x){names[x]=SAY[x].name.split(' ')[0]});names.classic='Notebook';
     box.innerHTML=(k==='classic'?'':mascot(k,lineOf(k,'hi'),'big'))+'<div class="meta">Choose your buddy</div><div class="cast">'+Object.keys(names).map(function(x){
       return '<button type="button" class="pick" data-skin-btn="'+x+'" aria-pressed="'+(x===skin)+'"'+(CAST[x]?' title="'+SAY[x].who+'"':'')+'><span class="pic">'+(CAST[x]?'<svg viewBox="20 -4 160 160" aria-hidden="true">'+puppet(x)+'</svg>':x==='auto'?'?':'≡')+'</span>'+names[x]+'</button>'}).join('')+'</div>'+(CAST[skin]?'<p class="note">'+SAY[skin].name+'. '+SAY[skin].who+'</p>':skin==='auto'?'<p class="note">Every topic brings a new buddy.</p>':'')+(k==='classic'?'':trickBook(k)+'<div class="row"><button type="button" class="btn sm" data-sound aria-pressed="'+soundOn+'">Sound: '+(soundOn?'on':'off')+'</button></div>');
-    app.insertBefore(box,app.children[1]||null);
+    app.insertBefore(box,app.children[app.querySelector('.goon')?2:1]||null);
     if(k!=='classic')animate(box,k,MOOD.wave);
     box.querySelectorAll('[data-skin-btn]').forEach(function(b){b.onclick=function(){setSkin(b.getAttribute('data-skin-btn'))}});
     box.querySelectorAll('[data-trick]').forEach(function(b){b.onclick=function(){var q=b.getAttribute('data-trick').split(':');openTrick(q[0],q[1])}});

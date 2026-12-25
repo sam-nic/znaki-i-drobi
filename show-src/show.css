@@ -1,3 +1,6 @@
+/* Practice progress */
+.bar.half{position:relative;overflow:visible;height:12px;border-radius:6px}.bar.half>i{border-radius:6px;background:var(--pen);transition:width .5s}.bar.half::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.way{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}.box summary{cursor:pointer;color:var(--ink-soft);min-height:32px}
 /* Buddies */
 .buddy{display:flex;align-items:center;gap:14px}
 .buddy .toon{width:112px;flex:none;cursor:pointer}.buddy.big .toon{width:160px}

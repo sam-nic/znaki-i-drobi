@@ -177,7 +177,7 @@ function decorate(){
     var names={auto:'Surprise me'};KEYS.forEach(function(x){names[x]=SAY[x].name.split(' ')[0]});names.classic='Notebook';
     box.innerHTML=(k==='classic'?'':mascot(k,lineOf(k,'hi'),'big'))+'<div class="meta">Choose your buddy</div><div class="cast">'+Object.keys(names).map(function(x){
       return '<button type="button" class="pick" data-skin-btn="'+x+'" aria-pressed="'+(x===skin)+'"'+(CAST[x]?' title="'+SAY[x].who+'"':'')+'><span class="pic">'+(CAST[x]?'<svg viewBox="20 -4 160 160" aria-hidden="true">'+puppet(x)+'</svg>':x==='auto'?'?':'≡')+'</span>'+names[x]+'</button>'}).join('')+'</div>'+(CAST[skin]?'<p class="note">'+SAY[skin].name+'. '+SAY[skin].who+'</p>':skin==='auto'?'<p class="note">Every topic brings a new buddy.</p>':'')+(k==='classic'?'':trickBook(k)+'<div class="row"><button type="button" class="btn sm" data-sound aria-pressed="'+soundOn+'">Sound: '+(soundOn?'on':'off')+'</button></div>');
-    app.insertBefore(box,app.children[1]||null);
+    app.insertBefore(box,app.children[app.querySelector('.goon')?2:1]||null);
     if(k!=='classic')animate(box,k,MOOD.wave);
     box.querySelectorAll('[data-skin-btn]').forEach(function(b){b.onclick=function(){setSkin(b.getAttribute('data-skin-btn'))}});
     box.querySelectorAll('[data-trick]').forEach(function(b){b.onclick=function(){var q=b.getAttribute('data-trick').split(':');openTrick(q[0],q[1])}});
