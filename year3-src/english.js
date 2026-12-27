@@ -152,3 +152,19 @@ G('e13','In, on, at','time and place',[[pr1,pr2],[pr1,pr2],[pr3,pr4]],{rule:"Tim
 ];
 Object.keys(SPELL).forEach(function(id){var s=SPELL[id];ENGLISH.push({id:id,ch:'sp',title:s[0],sub:s[2].length+' words',lv:[[sp1,sp2],[sp3,sp2],[sp4]],
   L:{rule:'Look, say, cover, write, check.',words:s[2],trap:'Say every letter as you write it.',ru:'Посмотри на слово, произнеси, закрой, напиши и проверь. Нажми на слово, чтобы услышать его. Тема: '+s[1].toLowerCase()+'.'}})});
+/* how the rules are read aloud: whole sentences, no signs, no Russian */
+var SAY={
+e1:"I am. He is, she is, it is. We are, you are, they are.",
+e2:"I have my book. You have your book. He has his book. She has her book. We have our book. They have their book.",
+e3:"I have got. You have got. We have got. They have got. But he has got, she has got, it has got.",
+e4:"Can means you know how to do it. Can't means you don't know how to do it.",
+e5:"Say the person, then the thing. Anna's bag. Whose bag is this?",
+e6:"Near you: this for one, these for many. Far from you: that for one, those for many.",
+e7:"I play. You play. We play. They play. But he plays, she plays, it plays.",
+e8:"I don't. You don't. We don't. They don't. But he doesn't, she doesn't, it doesn't. Do you play? Does he play?",
+e9:"First the question word. Then do or does. Then the person. Then the verb. Where do you live?",
+e10:"Always is every time. Then usually, often and sometimes. Never is not one time.",
+e11:"Say a before a consonant sound. Say an before a vowel sound. Say the when we know which one.",
+e12:"Must means you have to do it. Mustn't means it is not allowed.",
+e13:"At seven o'clock. On Monday. In the morning, in May, in summer."};
+ENGLISH.forEach(function(m){if(SAY[m.id])m.L.say=SAY[m.id]});

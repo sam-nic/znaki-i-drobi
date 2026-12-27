@@ -103,7 +103,7 @@ function voiceRank(v){var n=v.name,s=0;if(!/^en/i.test(v.lang))return -1;if(/Edd
 function voices(){try{return speechSynthesis.getVoices().filter(function(v){return voiceRank(v)>0}).sort(function(a,b){return voiceRank(b)-voiceRank(a)})}catch(e){return []}}
 function myVoice(){var l=voices(),n='';try{n=localStorage.getItem('y3_voice')}catch(e){}return l.filter(function(v){return v.name===n})[0]||l[0]||null}
 function voiceBox(){if(PAGE.recorded)return '';var l=VOICE?voices().slice(0,8):[],m=myVoice();return l.length<2?'':'<section class="sheet" id="vb"><label for="vs"><b>Voice</b></label><div class="row"><select id="vs">'+l.map(function(v){return '<option'+(v===m?' selected':'')+' value="'+esc(v.name)+'">'+esc(v.name)+'</option>'}).join('')+'</select>'+speaker('Hello! Let us read and learn together.','Listen to the voice')+'</div></section>'}
-function phrases(s){return s.replace(/([.!?]”?)\s+(?=[“…A-Z0-9])/g,'$1\n').split('\n').map(function(x){return x.trim()}).filter(function(x){return /[a-z0-9]/i.test(x)})}
+function phrases(s){return s.replace(/([.!?]”?)\s+(?=[“…A-Z0-9])/g,'$1\n').split('\n').map(function(x){return x.trim()}).filter(function(x){return /[a-z0-9]/i.test(x)&&!/[а-яё]/i.test(x)})} /* Russian is only shown, never spoken */
 /* recorded phrases: year3-audio/<hash>.m4a, the list of hashes comes with the page; what is not recorded is read by the device */
 function hashOf(s){var h=5381,g=52711,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0}return ('000000'+(h%2176782336).toString(36)).slice(-6)+('00'+(g%1296).toString(36)).slice(-2)}
 var REC={},player=null,queueNo=0,blobs={},heard=[];
@@ -141,7 +141,7 @@ function sayAnswer(t){
   if(t.q.indexOf('class="gap"')>=0)return plain(t.q.replace('<span class="gap"></span>',a==='—'?'':a)).replace(/\([^)]*\)/g,'').replace(/^Write [^:]*: /,'').replace(/ Write the missing word\./,'').replace(/\s+/g,' ').trim();
   return /^Which sentence|^<span class="sign"/.test(t.q)?plain(a):'';
 }
-function tell(m,h){return m.ch==='ma'?mathSpeech(plain(h)):plain(h)}
+function tell(m,h){return m.ch==='ma'?mathSpeech(plain(h)):m.L.say&&h===m.L.rule?m.L.say:plain(h).replace(/ = …$/,'.')}
 function sayOf(t){return t.word||tell(modOf(t.mod),t.q)}
 function speaker(s,label){return VOICE||PAGE.recorded?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
 

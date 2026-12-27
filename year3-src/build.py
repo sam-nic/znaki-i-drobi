@@ -3,9 +3,10 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.271226.7'
+VERSION='v.271226.8'
 # shown at the start of this version, in Russian, for the parents
-NEWS={'english-y3':['После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
+RECORDED=['english-y3'] # pages whose phrases are all in year3-audio
+NEWS={'english-y3':['Новый голос: все фразы записаны, английский голос Fable.','После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
  'maths-y3':['После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.','Сложность подстраивается под ответы: два верных подряд — примеры сложнее, две ошибки подряд — легче.','Новый уровень Challenge: числа до 10 000, скобки, задачи в 2–3 действия.']}
 open('../year3-version.txt','w').write(VERSION+'\n')
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
@@ -26,7 +27,7 @@ P={
   groups="[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]")}
 REC=''.join(sorted(x[:-4] for x in os.listdir('../year3-audio') if x.endswith('.m4a'))) if os.path.isdir('../year3-audio') else ''
 for f,p in P.items():
-    rec=REC
+    rec=REC if f in RECORDED else ''
     page='var PAGE={title:%s,key:%s,version:%s,format:1,news:%s,maths:%s,recorded:%s,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),json.dumps(NEWS[f],ensure_ascii=False),'true' if f=='maths-y3' else 'false','true' if rec else 'false',json.dumps(p['other']),p['groups'])
     html=f'''<!doctype html>
 <html lang="en-GB"><head>
