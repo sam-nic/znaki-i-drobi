@@ -3,11 +3,11 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.271226.8'
+VERSION='v.271226.9'
 # shown at the start of this version, in Russian, for the parents
-RECORDED=['english-y3'] # pages whose phrases are all in year3-audio
+RECORDED=['english-y3','maths-y3'] # pages whose phrases are all in year3-audio
 NEWS={'english-y3':['Новый голос: все фразы записаны, английский голос Fable.','После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
- 'maths-y3':['После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.','Сложность подстраивается под ответы: два верных подряд — примеры сложнее, две ошибки подряд — легче.','Новый уровень Challenge: числа до 10 000, скобки, задачи в 2–3 действия.']}
+ 'maths-y3':['Новый голос: все фразы записаны, английский голос Fable.','После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.','Сложность подстраивается под ответы: два верных подряд — примеры сложнее, две ошибки подряд — легче.','Новый уровень Challenge: числа до 10 000, скобки, задачи в 2–3 действия.']}
 open('../year3-version.txt','w').write(VERSION+'\n')
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
