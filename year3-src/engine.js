@@ -164,7 +164,7 @@ function submit(){
   if(ok)r.done++;
   else{var n=similar(t);if(fb.step<0&&!t.word&&!t.v){var gs=modOf(t.mod).lv[r.lv];n=make(t.mod,r.lv,r.i%gs.length)}n.retry=true;r.tasks.splice(r.i+1,0,n)}
   keepRun();render();
-  if(ok)burst();var said=sayAnswer(t);if(said)speak(said);
+  if(ok)burst();var said=sayAnswer(t),w=!ok&&typeof howTo!=='undefined'?howTo(t):null;if(w)said=mathSpeech(plain(w.rule));if(said)speak(said);
 }
 function next(){
   var r=st.run;if(r.phase!=='fb')return;
@@ -249,12 +249,18 @@ function slots(t,r,lock){
   return h+'</div>';
 }
 function answerText(t){return t.choice?t.choice.opts[t.choice.correct]:t.tiles&&!t.letters?t.ans+t.end:t.ans}
+/* after a mistake: the rule and the same question step by step (maths), the rule of the topic (grammar) */
+function solution(t){
+  var w=typeof howTo==='undefined'?null:howTo(t),m=modOf(t.mod);
+  if(w)return '<p class="rl"><span>Rule</span> '+w.rule+'</p><div class="work">'+w.pic+'<ol>'+w.steps.map(function(s){return '<li>'+s.replace(/\d+( [+−×÷] \d+)+( [a-z]+)? = (<b>)?[£\d]+p?(<\/b>)?[.,]?/g,'<span class="nw">$&</span>')+'</li>'}).join('')+'</ol></div>';
+  return '<div class="sol">'+t.steps+'</div>'+(m.ch==='en'&&t.voc===undefined?'<p class="rl"><span>Rule</span> '+m.L.rule+'</p>':'');
+}
 function renderRun(){
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
   h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+stars(r)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
   /* wide screens: the text or the picture on the left, the answer on the right */
-  var split=t.v||(t.num&&COARSE)||/<svg class="pic|class="pict/.test(t.q);h+='<div class="cols'+(split?' two':'')+(lock?' lock':'')+'"><div class="side">';
+  var split=t.v||(t.choice&&/&nbsp;/.test(t.choice.opts[0]))||(t.num&&COARSE)||/<svg class="(pic|fbar)|class="pict/.test(t.q);h+='<div class="cols'+(split?' two':'')+(lock?' lock':'')+'"><div class="side">';
   if(t.v)h+=storyBox(t.mod,t.v)+'<details class="box"><summary>Words</summary>'+wordList(modOf(t.mod).W)+'</details></div><div class="side">';
   h+='<div class="qrow"><div class="q">'+t.q+'</div>'+speaker(sayOf(t),'Listen')+'</div>';
   if(!t.v)h+='</div><div class="side">';
@@ -267,9 +273,9 @@ function renderRun(){
     h+='<div class="ans"><input id="in" class="'+(lock?r.fb.res==='ok'?'ok':'bad':'')+'" type="text" inputmode="'+(t.num?COARSE?'none':'numeric':'text')+'" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="?" value="'+esc(r.input)+'"'+(lock?' disabled':'')+'></div>';
     if(!lock&&t.num&&COARSE)h+='<div class="pad p3">'+['1','2','3','4','5','6','7','8','9','⌫','0'].map(function(k){return '<button data-k="'+k+'"'+(k==='⌫'?' class="fn" aria-label="Delete"':'')+'>'+k+'</button>'}).join('')+'</div>';
   }
-  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+(r.fb.step>0?' Level up! ★':'')+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b><div class="sol">'+t.steps+'</div><p class="note">Now try one more like this.</p></div>';
+  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+(r.fb.step>0?' Level up! ★':'')+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b>'+solution(t)+'<p class="note nxl">Now try one more like this.</p></div>';
   else if(r.fb)h+='<div class="fb form"><b>'+(t.tiles?'Use all the '+(t.letters?'letters':'words')+'.':t.num?'Write a number.':'Write your answer.')+'</b></div>';
-  if(st.ru)h+='<div class="box ru" lang="ru">'+t.ru+'</div>';
+  if(st.ru){var hw=lock&&r.fb.res!=='ok'&&typeof howTo!=='undefined'?howTo(t):null;h+='<div class="box ru" lang="ru">'+(hw?hw.ru:t.ru)+'</div>'}
   h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></div></div></section>';
   app.innerHTML=h;
   document.getElementById('quit').onclick=function(){keepRun();spoken=null;if(r.mod)go('lesson',r.mod);else go('home')};
