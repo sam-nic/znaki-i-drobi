@@ -3,7 +3,7 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.271226.3'
+VERSION='v.271226.4'
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
 show=''.join(R(f'../show-src/{f}.js') for f in ['1cast','2world','3acts','4lose','5ui'])

@@ -296,7 +296,7 @@ html[data-calm="1"] .btn{min-height:50px;padding:9px 20px}
 </head><body>
 <div id="app"></div>
 <script>
-var PAGE={title:"English: Year 3",key:"english_y3_v1",version:"v.271226.3",format:1,other:["maths-y3.html", "Maths"],groups:[[function(m){return m.ch==='en'},'Grammar',''],[function(m){return m.ch==='sp'},'Spelling','Listen, build the word, then write it.'],[function(m){return m.ch==='rd'},'Reading','Short texts. The names and details change every time.']]};
+var PAGE={title:"English: Year 3",key:"english_y3_v1",version:"v.271226.4",format:1,other:["maths-y3.html", "Maths"],groups:[[function(m){return m.ch==='en'},'Grammar',''],[function(m){return m.ch==='sp'},'Spelling','Listen, build the word, then write it.'],[function(m){return m.ch==='rd'},'Reading','Short texts. The names and details change every time.']]};
 /* ================= Engine for the Year 3 pages: topics, practice, check ================= */
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
@@ -363,7 +363,7 @@ function startRun(kind,mod){
   var old=savedRun(kind,mod);
   if(old){st.run=old}
   else st.run={v:PAGE.format,kind:kind,mod:mod||null,tasks:kind==='daily'?dailySet():taskSet(mod,kind==='check'?CHECK_N:TRAIN_N),i:0,done:0,phase:'ask',fb:null,input:'',picked:null,picks:[],results:[]};
-  st.view='run';st.ru=false;keepRun();render();window.scrollTo(0,0);
+  st.view='run';st.ru=false;spoken=null;keepRun();render();window.scrollTo(0,0);
 }
 function planned(r){return r.tasks.filter(function(t){return !t.retry}).length}
 
@@ -378,6 +378,13 @@ function myVoice(){var l=voices(),n='';try{n=localStorage.getItem('y3_voice')}ca
 function voiceBox(){var l=VOICE?voices().slice(0,8):[],m=myVoice();return l.length<2?'':'<section class="sheet" id="vb"><label for="vs"><b>Voice</b></label><div class="row"><select id="vs">'+l.map(function(v){return '<option'+(v===m?' selected':'')+' value="'+esc(v.name)+'">'+esc(v.name)+'</option>'}).join('')+'</select>'+speaker('Hello! Let us read and learn together.','Listen to the voice')+'</div></section>'}
 function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var v=myVoice();(s.match(/[^.!?]+[.!?”]*\s*/g)||[s]).forEach(function(x){var u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:'en-GB';u.rate=.88;if(v)u.voice=v;speechSynthesis.speak(u)})}catch(e){}}
 function plain(h){return h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,' $1 over $2 ').replace(/<span class="(?:sign|week)"[\s\S]*?<\/span>/g,' ').replace(/<span class="gap"><\/span>/g,' … ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/ × /g,' times ').replace(/ ÷ /g,' divided by ').replace(/ − /g,' minus ').replace(/ = \?\s*$/,' equals what?').replace(/\?(?=\s*[+×÷=])/g,'what number').replace(/\s+/g,' ').trim()}
+/* after the answer the right word or sentence is heard */
+function sayAnswer(t){
+  if(t.word)return t.word;if(t.tiles)return t.ans+t.end;if(modOf(t.mod).ch!=='en')return '';
+  var a=answerText(t);
+  if(t.q.indexOf('class="gap"')>=0)return plain(t.q.replace('<span class="gap"></span>',a==='—'?'':a)).replace(/\([^)]*\)/g,'').replace(/^Write [^:]*: /,'').replace(/ Write the missing word\./,'').replace(/\s+/g,' ').trim();
+  return /^Which sentence|^<span class="sign"/.test(t.q)?plain(a):'';
+}
 function sayOf(t){return t.word||plain(t.q)}
 function speaker(s,label){return VOICE?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
 
@@ -400,7 +407,7 @@ function submit(){
   if(ok)r.done++;
   else{var n=similar(t);n.retry=true;r.tasks.splice(r.i+1,0,n)}
   keepRun();render();
-  if(ok)burst();if(t.word)speak(t.word);
+  if(ok)burst();var said=sayAnswer(t);if(said)speak(said);
 }
 function next(){
   var r=st.run;if(r.phase!=='fb')return;
@@ -452,6 +459,7 @@ function renderLesson(){
   if(lk)h+='<div class="box warn"><b>First practise, then check</b><p>Answer '+UNLOCK_N+' of '+TRAIN_N+' practice questions. Done: '+d+' of '+UNLOCK_N+'.</p>'+bar(d,UNLOCK_N)+'<p lang="ru" class="note">Сначала реши половину практики, потом откроется проверка.</p></div>';
   h+='<div class="row"><button class="btn '+(x.trained&&!lk?'':'main')+'" id="tr">'+(tr?'Continue practice':'Practice')+'</button><button class="btn '+(x.trained&&!lk?'main':'')+'" id="ck"'+(lk?' disabled':'')+'>'+(ck?'Continue the check':'Check')+'</button></div><p class="note">Check: '+CHECK_N+' questions, one mistake is OK.</p></section>';
   app.innerHTML=h;
+  speak(m.story?storySay(m.id,st.sample[1]):plain(L.rule));
   document.getElementById('back').onclick=function(){go('home')};
   document.getElementById('tr').onclick=function(){startRun('train',m.id)};
   document.getElementById('ck').onclick=function(){startRun('check',m.id)};
@@ -459,7 +467,8 @@ function renderLesson(){
 var COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 var PRAISE=['Correct!','Excellent!','Super!','Well done!','Great!','Yes!'],spoken=null;
 function narrow(){return innerWidth<560}
-function storyBox(id,v){var s=STORIES[id].f(v);return '<article class="box story"><div class="row between"><div class="h">Read</div>'+speaker(s.t+'. '+plain(s.p.join(' ')),'Listen to the text')+'</div>'+storyHTML(s)+'</article>'}
+function storySay(id,v){var s=STORIES[id].f(v);return s.t+(/[.!?]$/.test(s.t)?' ':'. ')+plain(s.p.join(' '))}
+function storyBox(id,v){var s=STORIES[id].f(v);return '<article class="box story"><div class="row between"><div class="h">Read</div>'+speaker(storySay(id,v),'Listen to the text')+'</div>'+storyHTML(s)+'</article>'}
 function wordList(W){return '<div class="wl">'+W.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0]+'. '+w[1])+'"><b>'+w[0]+'</b><span>'+w[1]+'</span><span lang="ru">'+w[2]+'</span></button>'}).join('')+'</div>'}
 function slots(t,r,lock){
   var h='<div class="line'+(t.letters?' letters':'')+(lock?(r.fb.res==='ok'?' ok':' bad'):'')+'" aria-label="Your answer">';
@@ -491,10 +500,11 @@ function renderRun(){
   if(st.ru)h+='<div class="box ru" lang="ru">'+t.ru+'</div>';
   h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></div></div></section>';
   app.innerHTML=h;
-  document.getElementById('quit').onclick=function(){keepRun();if(r.mod)go('lesson',r.mod);else go('home')};
+  document.getElementById('quit').onclick=function(){keepRun();spoken=null;if(r.mod)go('lesson',r.mod);else go('home')};
   document.getElementById('ru').onclick=function(){st.ru=!st.ru;render()};
   bindRun(r,t,lock);
-  if(!lock&&t.word&&spoken!==t){spoken=t;speak(t.word)}
+  /* every new question is read aloud at once, a new text is read before its first question; the button repeats */
+  if(!lock&&spoken!==t){var p=r.tasks[r.i-1],first=t.v&&!(p&&p.v&&spoken&&JSON.stringify(p.v)===JSON.stringify(t.v));spoken=t;speak((first?storySay(t.mod,t.v)+' ':'')+sayOf(t))}
 }
 function bindRun(r,t,lock){
   var inp=document.getElementById('in'),g=document.getElementById('go'),nx=document.getElementById('nxt');
