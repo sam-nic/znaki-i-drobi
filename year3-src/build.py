@@ -1,0 +1,39 @@
+"""python3 -I year3-src/build.py: puts together english-y3.html and maths-y3.html.
+Styles come from app-en.html, characters from show-src, content from this folder."""
+import re,os,json
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+R=lambda p:open(p,encoding='utf-8').read()
+VERSION='v.271226.1'
+base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
+fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
+show=''.join(R(f'../show-src/{f}.js') for f in ['1cast','2world','3acts','4lose','5ui'])
+for a,b in [("'maths_sound'","'y3_sound'"),("'maths_skin'","'y3_skin'"),("'maths_tricks'","'y3_tricks'")]:
+    assert a in show;show=show.replace(a,b)
+def swap(s,l):
+    for a,b in l: assert a in s,a;s=s.replace(a,b)
+    return s
+showEn=swap(show,[('Maths module: 100%','English module: 100%'),('A new planet of maths!','A new planet of words!'),('Shall we count?','Shall we read?')])
+P={
+'english-y3':dict(title='English: Year 3',key='english_y3_v1',js='english',mods='ENGLISH',show=showEn,other=['maths-y3.html','Maths'],
+  groups="[[function(m){return m.ch==='en'},'Grammar',''],[function(m){return m.ch==='sp'},'Spelling','Listen, build the word, then write it.']]"),
+'maths-y3':dict(title='Maths: Year 3',key='maths_y3_v1',js='maths',mods='MATHS',show=show,other=['english-y3.html','English'],
+  groups="[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]")}
+for f,p in P.items():
+    page='var PAGE={title:%s,key:%s,version:%s,format:1,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),json.dumps(p['other']),p['groups'])
+    html=f'''<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{p['title']}</title>
+{fonts}
+<style>{css}
+{R('year3.css')}</style>
+</head><body>
+<div id="app"></div>
+<script>
+{page}{R('engine.js')}{R(p['js']+'.js')}var MODS={p['mods']};
+render();
+{p['show']}</script>
+</body></html>
+'''
+    open(f'../{f}.html','w',encoding='utf-8').write(html);print(f,len(html))
