@@ -39,3 +39,4 @@ html[data-calm="1"] .btn{min-height:50px;padding:9px 20px}
 @media (min-width:900px){html[data-calm="1"] #app{max-width:1040px}.cols.two{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}}
 .cols.lock .opts.long .opt:not(.right):not(.wrong),.cols.lock details{display:none}
 @media (min-width:481px) and (max-width:899px){html[data-calm="1"] .story h3,html[data-calm="1"] .story .h{font-size:20px}html[data-calm="1"] .story p{font-size:19px;line-height:1.4}}
+.lvl{float:right;color:var(--pen);font-weight:700;letter-spacing:.04em;text-transform:none;font-size:16px}

@@ -3,7 +3,7 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.271226.4'
+VERSION='v.271226.5'
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
 show=''.join(R(f'../show-src/{f}.js') for f in ['1cast','2world','3acts','4lose','5ui'])
@@ -16,10 +16,12 @@ showEn=swap(show,[('Maths module: 100%','English module: 100%'),('A new planet o
 P={
 'english-y3':dict(title='English: Year 3',key='english_y3_v1',js='english reading',mods='ENGLISH',show=showEn,other=['maths-y3.html','Maths'],
   groups="[[function(m){return m.ch==='en'},'Grammar',''],[function(m){return m.ch==='sp'},'Spelling','Listen, build the word, then write it.'],[function(m){return m.ch==='rd'},'Reading','Short texts. The names and details change every time.']]"),
-'maths-y3':dict(title='Maths: Year 3',key='maths_y3_v1',js='maths',mods='MATHS',show=show,other=['english-y3.html','English'],
+'maths-y3':dict(title='Maths: Year 3',key='maths_y3_v1',js='maths challenge',mods='MATHS',show=show,other=['english-y3.html','English'],
   groups="[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]")}
+REC=''.join(sorted(x[:-4] for x in os.listdir('../year3-audio') if x.endswith('.m4a'))) if os.path.isdir('../year3-audio') else ''
 for f,p in P.items():
-    page='var PAGE={title:%s,key:%s,version:%s,format:1,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),json.dumps(p['other']),p['groups'])
+    rec=REC
+    page='var PAGE={title:%s,key:%s,version:%s,format:1,maths:%s,recorded:%s,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),'true' if f=='maths-y3' else 'false','true' if rec else 'false',json.dumps(p['other']),p['groups'])
     html=f'''<!doctype html>
 <html lang="en-GB"><head>
 <meta charset="utf-8">
@@ -31,7 +33,8 @@ for f,p in P.items():
 </head><body>
 <div id="app"></div>
 <script>
-{page}{R('engine.js')}{''.join(R(x+'.js') for x in p['js'].split())}var MODS={p['mods']};
+{page}var AUDIO="{rec}";
+{R('engine.js')}{''.join(R(x+'.js') for x in p['js'].split())}var MODS={p['mods']};
 render();
 {p['show']}</script>
 </body></html>

@@ -292,11 +292,13 @@ html[data-calm="1"] .btn{min-height:50px;padding:9px 20px}
 @media (min-width:900px){html[data-calm="1"] #app{max-width:1040px}.cols.two{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}}
 .cols.lock .opts.long .opt:not(.right):not(.wrong),.cols.lock details{display:none}
 @media (min-width:481px) and (max-width:899px){html[data-calm="1"] .story h3,html[data-calm="1"] .story .h{font-size:20px}html[data-calm="1"] .story p{font-size:19px;line-height:1.4}}
+.lvl{float:right;color:var(--pen);font-weight:700;letter-spacing:.04em;text-transform:none;font-size:16px}
 </style>
 </head><body>
 <div id="app"></div>
 <script>
-var PAGE={title:"Maths: Year 3",key:"maths_y3_v1",version:"v.271226.4",format:1,other:["english-y3.html", "English"],groups:[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]};
+var PAGE={title:"Maths: Year 3",key:"maths_y3_v1",version:"v.271226.5",format:1,maths:true,recorded:false,other:["english-y3.html", "English"],groups:[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]};
+var AUDIO="";
 /* ================= Engine for the Year 3 pages: topics, practice, check ================= */
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
@@ -357,12 +359,38 @@ function similar(t){
 function dailyMods(){var p=progress(),l=MODS.filter(function(m){return !m.story&&(p[m.id].passed||p[m.id].trained||p[m.id].failed)});return l}
 function dayOf(ts){var d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
 function dailyDone(){return st.events.some(function(e){return e.kind==='daily'&&dayOf(e.ts)===dayOf(Date.now())})}
-function dailySet(){var l=shuffle(dailyMods()),o=[],seen={};for(var i=0;i<DAILY_N;i++)(function(m,lv){o.push(fresh(function(){return make(m.id,lv,ri(0,m.lv[lv].length-1))},seen))})(l[i%l.length],i<2?0:i<4?1:2);return o}
+function dailySet(){var l=shuffle(dailyMods()),o=[],seen={};for(var i=0;i<DAILY_N;i++)(function(m,lv){lv=Math.min(topLv(m.id),Math.max(lv,lvOf(m.id)-(i<2?1:0)));o.push(fresh(function(){return make(m.id,lv,ri(0,m.lv[lv].length-1))},seen))})(l[i%l.length],i<2?0:i<4?1:2);return o}
+/* ---------- Difficulty follows the answers: two right in a row, one level up; after a mistake it takes three;
+   two mistakes in a row, one level down. The next practice starts one level lower, to warm up ---------- */
+var LV=readJ(LS+'_lvl',{});
+function topLv(mod){return modOf(mod).lv.length-1}
+function lvOf(mod){return Math.max(0,Math.min(topLv(mod),LV[mod]||0))}
+function setLv(mod,l){LV[mod]=l;writeJ(LS+'_lvl',LV)}
+function adapt(r,t,ok){
+  if(r.kind!=='train'||r.lv===undefined||t.voc!==undefined)return 0;
+  var was=r.lv;
+  if(ok){r.bad=0;if(++r.hot>=2){r.hot=0;r.lv=Math.min(topLv(r.mod),r.lv+1)}}
+  else{r.hot=-1;if(++r.bad>=2){r.bad=0;r.lv=Math.max(0,r.lv-1)}}
+  if(r.lv!==was)setLv(r.mod,r.lv);
+  return r.lv-was;
+}
+/* the next unseen question is made again for the level of the moment */
+function refit(r,i){
+  var t=r.tasks[i],lv=r.lv;if(r.kind!=='train'||lv===undefined||!t||t.retry||t.voc!==undefined)return;
+  var seen={};r.tasks.slice(0,i).forEach(function(x){seen[sig(x)]=1});
+  if(t.v){var Q=STORIES[t.mod].f(t.v).q,V=JSON.stringify(t.v),best=null; /* the nearest level that still has unseen questions about this text */
+    Q.forEach(function(q,a){var d=Math.abs(a-lv)*2+(a>lv?1:0),free=q.map(function(x,k){return k}).filter(function(k){return !r.tasks.slice(0,i).some(function(x){return x.k&&x.k[0]===a&&x.k[1]===k&&JSON.stringify(x.v)===V})});if(free.length&&(!best||d<best.d))best={d:d,a:a,free:free}});
+    if(best)r.tasks[i]=storyTask(t.mod,t.v,best.a,pick(best.free));return}
+  var gs=modOf(t.mod).lv[lv];
+  r.tasks[i]=fresh(function(){return make(t.mod,lv,i%gs.length,t.word)},seen);
+}
+function stars(r){if(r.kind!=='train'||r.lv===undefined)return '';var n=topLv(r.mod)+1,s='';for(var i=0;i<n;i++)s+=i<=r.lv?'★':'☆';return '<span class="lvl" title="Level '+(r.lv+1)+' of '+n+'">'+(r.lv===3?'Challenge ':'Level ')+s+'</span>'}
 function startRun(kind,mod){
   if(kind==='check'&&locked(mod))return;
   var old=savedRun(kind,mod);
   if(old){st.run=old}
   else st.run={v:PAGE.format,kind:kind,mod:mod||null,tasks:kind==='daily'?dailySet():taskSet(mod,kind==='check'?CHECK_N:TRAIN_N),i:0,done:0,phase:'ask',fb:null,input:'',picked:null,picks:[],results:[]};
+  if(!old&&kind==='train'){var R=st.run;R.lv=Math.max(0,lvOf(mod)-1);R.hot=0;R.bad=0;for(var q=0;q<R.tasks.length;q++)refit(R,q)}
   st.view='run';st.ru=false;spoken=null;keepRun();render();window.scrollTo(0,0);
 }
 function planned(r){return r.tasks.filter(function(t){return !t.retry}).length}
@@ -375,9 +403,38 @@ function voiceRank(v){var n=v.name,s=0;if(!/^en/i.test(v.lang))return -1;if(/Edd
   if(/^en[-_]GB/i.test(v.lang))s+=20;else if(/^en[-_]US/i.test(v.lang))s+=5;return s}
 function voices(){try{return speechSynthesis.getVoices().filter(function(v){return voiceRank(v)>0}).sort(function(a,b){return voiceRank(b)-voiceRank(a)})}catch(e){return []}}
 function myVoice(){var l=voices(),n='';try{n=localStorage.getItem('y3_voice')}catch(e){}return l.filter(function(v){return v.name===n})[0]||l[0]||null}
-function voiceBox(){var l=VOICE?voices().slice(0,8):[],m=myVoice();return l.length<2?'':'<section class="sheet" id="vb"><label for="vs"><b>Voice</b></label><div class="row"><select id="vs">'+l.map(function(v){return '<option'+(v===m?' selected':'')+' value="'+esc(v.name)+'">'+esc(v.name)+'</option>'}).join('')+'</select>'+speaker('Hello! Let us read and learn together.','Listen to the voice')+'</div></section>'}
-function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var v=myVoice();(s.match(/[^.!?]+[.!?”]*\s*/g)||[s]).forEach(function(x){var u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:'en-GB';u.rate=.88;if(v)u.voice=v;speechSynthesis.speak(u)})}catch(e){}}
-function plain(h){return h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,' $1 over $2 ').replace(/<span class="(?:sign|week)"[\s\S]*?<\/span>/g,' ').replace(/<span class="gap"><\/span>/g,' … ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/ × /g,' times ').replace(/ ÷ /g,' divided by ').replace(/ − /g,' minus ').replace(/ = \?\s*$/,' equals what?').replace(/\?(?=\s*[+×÷=])/g,'what number').replace(/\s+/g,' ').trim()}
+function voiceBox(){if(PAGE.recorded)return '';var l=VOICE?voices().slice(0,8):[],m=myVoice();return l.length<2?'':'<section class="sheet" id="vb"><label for="vs"><b>Voice</b></label><div class="row"><select id="vs">'+l.map(function(v){return '<option'+(v===m?' selected':'')+' value="'+esc(v.name)+'">'+esc(v.name)+'</option>'}).join('')+'</select>'+speaker('Hello! Let us read and learn together.','Listen to the voice')+'</div></section>'}
+function phrases(s){return s.replace(/([.!?]”?)\s+(?=[“…A-Z0-9])/g,'$1\n').split('\n').map(function(x){return x.trim()}).filter(function(x){return /[a-z0-9]/i.test(x)})}
+/* recorded phrases: year3-audio/<hash>.m4a, the list of hashes comes with the page; what is not recorded is read by the device */
+function hashOf(s){var h=5381,g=52711,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0}return ('000000'+(h%2176782336).toString(36)).slice(-6)+('00'+(g%1296).toString(36)).slice(-2)}
+var REC={},player=null,queueNo=0,blobs={},heard=[];
+(typeof AUDIO==='undefined'?'':AUDIO).replace(/.{8}/g,function(x){REC[x]=1});
+/* a phrase with changing numbers is put together from recorded parts, the longest first; "~" marks a part that goes on */
+function clipParts(x){
+  if(clip(x))return [clip(x)];
+  var w=x.split(' ');
+  return (function from(i){if(i>=w.length)return [];for(var j=w.length;j>i;j--){var s=w.slice(i,j).join(' '),u=j===w.length?clip(s)||clip(s.replace(/[.?!]$/,'')+'.'):clip(s+'~'),r=u&&from(j);if(r)return [u].concat(r)}return null})(0);
+}
+function clip(x){var h=hashOf(x);return REC[h]?'year3-audio/'+h+'.m4a':''}
+/* the next clips are fetched in advance, so there is no gap between sentences */
+function warm(u){if(!u||blobs[u]||typeof fetch==='undefined'||location.protocol==='file:')return;blobs[u]=u;fetch(u).then(function(r){return r.ok?r.blob():null}).then(function(b){if(b){blobs[u]=URL.createObjectURL(b);heard.push(u);if(heard.length>60){var o=heard.shift();URL.revokeObjectURL(blobs[o]);delete blobs[o]}}}).catch(function(){})}
+function hush(){queueNo++;if(player)try{player.pause()}catch(e){}if(VOICE)try{speechSynthesis.cancel()}catch(e){}}
+function speak(s){
+  hush();var l=phrases(s),n=queueNo,i=0;
+  if(PAGE.recorded&&typeof Audio!=='undefined'){player=player||new Audio();l.slice(0,3).forEach(function(x,a){(clipParts(x)||[]).forEach(function(u,b){if(a||b)warm(u)})})}
+  (function step(){
+    if(n!==queueNo||i>=l.length)return;var x=l[i++],u=player?clipParts(x):null,done=false,k=0;
+    function nextOne(){if(!done){done=true;step()}}
+    if(l[i])(clipParts(l[i])||[]).forEach(warm);
+    if(!u)return synth(x,nextOne);
+    player.onended=function(){if(n===queueNo&&!done&&++k<u.length)put();else nextOne()};player.onerror=function(){if(!done&&n===queueNo){done=true;synth(x,step)}};
+    function put(){player.src=blobs[u[k]]&&blobs[u[k]]||u[k];var p=player.play();if(p&&p.catch)p.catch(function(){})}
+    put();
+  })();
+}
+function synth(x,end){if(!VOICE)return end();try{var v=myVoice(),u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:'en-GB';u.rate=.88;if(v)u.voice=v;u.onend=end;keepU=u;speechSynthesis.speak(u)}catch(e){}}
+var keepU=null; /* some browsers drop an utterance that nothing refers to */
+function plain(h){return h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,' $1 over $2 ').replace(/<span class="(?:sign|week)"[\s\S]*?<\/span>/g,' ').replace(/<span class="gap"><\/span>/g,' … ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/ × /g,' times ').replace(/ ÷ /g,' divided by ').replace(/ − /g,' minus ').replace(/ = \?\s*$/,' equals what?').replace(/\?(?=\s*[+×÷=])/g,'what number').replace(/\s+/g,' ').replace(/([a-z0-9…])\s+([.,!?])(?=\s|$)/gi,'$1$2').trim()}
 /* after the answer the right word or sentence is heard */
 function sayAnswer(t){
   if(t.word)return t.word;if(t.tiles)return t.ans+t.end;if(modOf(t.mod).ch!=='en')return '';
@@ -385,8 +442,9 @@ function sayAnswer(t){
   if(t.q.indexOf('class="gap"')>=0)return plain(t.q.replace('<span class="gap"></span>',a==='—'?'':a)).replace(/\([^)]*\)/g,'').replace(/^Write [^:]*: /,'').replace(/ Write the missing word\./,'').replace(/\s+/g,' ').trim();
   return /^Which sentence|^<span class="sign"/.test(t.q)?plain(a):'';
 }
-function sayOf(t){return t.word||plain(t.q)}
-function speaker(s,label){return VOICE?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
+function tell(m,h){return m.ch==='ma'?mathSpeech(plain(h)):plain(h)}
+function sayOf(t){return t.word||tell(modOf(t.mod),t.q)}
+function speaker(s,label){return VOICE||PAGE.recorded?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
 
 /* ---------- Checking ---------- */
 function norm(s){return String(s).trim().toLowerCase().replace(/[’‘`´]/g,"'").replace(/\s+/g,' ')}
@@ -402,24 +460,24 @@ function submit(){
   var r=st.run,t=r.tasks[r.i];if(r.phase!=='ask')return;
   var fb=judge(t,r.input);
   if(fb.res==='invalid'){r.fb=fb;render();return}
-  r.fb=fb;r.phase='fb';var ok=fb.res==='ok';
+  r.fb=fb;r.phase='fb';var ok=fb.res==='ok';fb.step=adapt(r,t,ok);
   if(!t.retry){r.results.push({mod:t.mod,ok:ok});}
   if(ok)r.done++;
-  else{var n=similar(t);n.retry=true;r.tasks.splice(r.i+1,0,n)}
+  else{var n=similar(t);if(fb.step<0&&!t.word&&!t.v){var gs=modOf(t.mod).lv[r.lv];n=make(t.mod,r.lv,r.i%gs.length)}n.retry=true;r.tasks.splice(r.i+1,0,n)}
   keepRun();render();
   if(ok)burst();var said=sayAnswer(t);if(said)speak(said);
 }
 function next(){
   var r=st.run;if(r.phase!=='fb')return;
   if(r.i===r.tasks.length-1)return finishRun();
-  r.i++;r.phase='ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
+  r.i++;refit(r,r.i);r.phase='ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
   /* the same text goes on: show the next question, the text stays right above it */
   var a=r.tasks[r.i-1],b=r.tasks[r.i],q=app.querySelector('.qrow');if(innerWidth<900&&b.v&&a.v&&JSON.stringify(a.v)===JSON.stringify(b.v)&&q&&q.scrollIntoView)q.scrollIntoView({block:narrow()?'start':'center'});
 }
 function finishRun(){
   var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=r.results.length;
   var ev={kind:r.kind==='check'?'module':r.kind,mod:r.mod||'',title:runTitle(r),score:score,max:max,ts:Date.now()};
-  if(r.kind==='check')ev.passed=max-score<=MISS_MAX;
+  if(r.kind==='check'){ev.passed=max-score<=MISS_MAX;if(score===max)setLv(r.mod,topLv(r.mod));else if(ev.passed)setLv(r.mod,Math.max(lvOf(r.mod),2))}
   ev.need=r.results.filter(function(x){return !x.ok}).map(function(x){return x.mod}).filter(function(x,i,a){return a.indexOf(x)===i});
   r.ev=ev;dropRun(r.kind,r.mod);if(r.kind==='check'&&!ev.passed)dropRun('train',r.mod);
   st.events.push(ev);st.events=st.events.slice(-300);writeJ(LS,st.events);
@@ -428,7 +486,7 @@ function finishRun(){
 
 /* ---------- Screens ---------- */
 function runTitle(r){return r.kind==='daily'?'Five for today':modOf(r.mod).title+(r.kind==='check'?': check':': practice')}
-function render(){if(VOICE&&st.view!=='run')try{speechSynthesis.cancel()}catch(e){}({home:renderHome,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
+function render(){if(st.view!=='run')hush();({home:renderHome,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
 function go(view,mod){st.view=view;if(mod)st.mod=mod;render();window.scrollTo(0,0)}
 function bar(n,of){return '<div class="bar" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
 function chip(id,p){var x=p[id];return x.passed?'<span class="chip ok">★ done</span>':x.failed?'<span class="chip need">practise</span>':savedRun('train',id)||savedRun('check',id)?'<span class="chip key">started</span>':''}
@@ -449,7 +507,7 @@ function renderHome(){
 function renderLesson(){
   var m=modOf(st.mod),L=m.L,x=progress()[m.id],lk=locked(m.id),tr=savedRun('train',m.id),ck=savedRun('check',m.id),d=halfDone(m.id);
   var h='<div class="top"><div class="brand">'+m.title+'</div><button class="btn sm" id="back">All topics</button></div><section class="sheet">';
-  h+='<div class="box rule"><div class="row between"><div class="h">Rule</div>'+speaker(plain(L.rule),'Listen to the rule')+'</div><p class="big">'+L.rule+'</p></div>';
+  h+='<div class="box rule"><div class="row between"><div class="h">Rule</div>'+speaker(tell(m,L.rule),'Listen to the rule')+'</div><p class="big">'+L.rule+'</p></div>';
   if(m.story)h+=storyBox(m.id,st.sample&&st.sample[0]===m.id?st.sample[1]:(st.sample=[m.id,STORIES[m.id].v()])[1]);
   if(L.ex)h+='<div class="box"><div class="h">Examples</div>'+L.ex.map(function(e){return '<div class="exr">'+(m.ch==='en'?speaker(e[0]):'')+'<span><b>'+e[0]+'</b> <span class="soft">'+e[1]+'</span></span></div>'}).join('')+'</div>';
   if(L.words)h+='<div class="box"><div class="h">Words: tap and listen</div><div class="wl">'+L.words.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0])+'"><span class="sign">'+w[2]+'</span><b>'+w[0]+'</b><span lang="ru">'+w[1]+'</span></button>'}).join('')+'</div></div>';
@@ -459,7 +517,7 @@ function renderLesson(){
   if(lk)h+='<div class="box warn"><b>First practise, then check</b><p>Answer '+UNLOCK_N+' of '+TRAIN_N+' practice questions. Done: '+d+' of '+UNLOCK_N+'.</p>'+bar(d,UNLOCK_N)+'<p lang="ru" class="note">Сначала реши половину практики, потом откроется проверка.</p></div>';
   h+='<div class="row"><button class="btn '+(x.trained&&!lk?'':'main')+'" id="tr">'+(tr?'Continue practice':'Practice')+'</button><button class="btn '+(x.trained&&!lk?'main':'')+'" id="ck"'+(lk?' disabled':'')+'>'+(ck?'Continue the check':'Check')+'</button></div><p class="note">Check: '+CHECK_N+' questions, one mistake is OK.</p></section>';
   app.innerHTML=h;
-  speak(m.story?storySay(m.id,st.sample[1]):plain(L.rule));
+  speak(m.story?storySay(m.id,st.sample[1]):tell(m,L.rule));
   document.getElementById('back').onclick=function(){go('home')};
   document.getElementById('tr').onclick=function(){startRun('train',m.id)};
   document.getElementById('ck').onclick=function(){startRun('check',m.id)};
@@ -469,7 +527,7 @@ var PRAISE=['Correct!','Excellent!','Super!','Well done!','Great!','Yes!'],spoke
 function narrow(){return innerWidth<560}
 function storySay(id,v){var s=STORIES[id].f(v);return s.t+(/[.!?]$/.test(s.t)?' ':'. ')+plain(s.p.join(' '))}
 function storyBox(id,v){var s=STORIES[id].f(v);return '<article class="box story"><div class="row between"><div class="h">Read</div>'+speaker(storySay(id,v),'Listen to the text')+'</div>'+storyHTML(s)+'</article>'}
-function wordList(W){return '<div class="wl">'+W.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0]+'. '+w[1])+'"><b>'+w[0]+'</b><span>'+w[1]+'</span><span lang="ru">'+w[2]+'</span></button>'}).join('')+'</div>'}
+function wordList(W){return '<div class="wl">'+W.map(function(w){return '<button type="button" class="wd" data-say="'+esc(PAGE.maths?mathSpeech(w[0]+'. '+w[1]):w[0]+'. '+w[1])+'"><b>'+w[0]+'</b><span>'+w[1]+'</span><span lang="ru">'+w[2]+'</span></button>'}).join('')+'</div>'}
 function slots(t,r,lock){
   var h='<div class="line'+(t.letters?' letters':'')+(lock?(r.fb.res==='ok'?' ok':' bad'):'')+'" aria-label="Your answer">';
   if(t.letters){var k=0;h+=t.ans.split(' ').map(function(w){return '<span class="grp" style="--n:'+w.length+'">'+w.split('').map(function(){var i=r.picks[k],s=i===undefined?'<span class="slot"></span>':'<button type="button" class="tile" data-un="'+k+'"'+(lock?' disabled':'')+'>'+esc(t.tiles[i])+'</button>';k++;return s}).join('')+'</span>'}).join('')}
@@ -480,7 +538,7 @@ function answerText(t){return t.choice?t.choice.opts[t.choice.correct]:t.tiles&&
 function renderRun(){
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
-  h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
+  h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+stars(r)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
   /* wide screens: the text or the picture on the left, the answer on the right */
   var split=t.v||(t.num&&COARSE)||/<svg class="pic|class="pict/.test(t.q);h+='<div class="cols'+(split?' two':'')+(lock?' lock':'')+'"><div class="side">';
   if(t.v)h+=storyBox(t.mod,t.v)+'<details class="box"><summary>Words</summary>'+wordList(modOf(t.mod).W)+'</details></div><div class="side">';
@@ -495,7 +553,7 @@ function renderRun(){
     h+='<div class="ans"><input id="in" class="'+(lock?r.fb.res==='ok'?'ok':'bad':'')+'" type="text" inputmode="'+(t.num?COARSE?'none':'numeric':'text')+'" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="?" value="'+esc(r.input)+'"'+(lock?' disabled':'')+'></div>';
     if(!lock&&t.num&&COARSE)h+='<div class="pad p3">'+['1','2','3','4','5','6','7','8','9','⌫','0'].map(function(k){return '<button data-k="'+k+'"'+(k==='⌫'?' class="fn" aria-label="Delete"':'')+'>'+k+'</button>'}).join('')+'</div>';
   }
-  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b><div class="sol">'+t.steps+'</div><p class="note">Now try one more like this.</p></div>';
+  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+(r.fb.step>0?' Level up! ★':'')+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b><div class="sol">'+t.steps+'</div><p class="note">Now try one more like this.</p></div>';
   else if(r.fb)h+='<div class="fb form"><b>'+(t.tiles?'Use all the '+(t.letters?'letters':'words')+'.':t.num?'Write a number.':'Write your answer.')+'</b></div>';
   if(st.ru)h+='<div class="box ru" lang="ru">'+t.ru+'</div>';
   h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></div></div></section>';
@@ -680,6 +738,62 @@ Q('m14',1,'Angles and lines','right angles, parallel lines',[[an1],[an3,an1],[an
 Q('m15',1,'Charts and tables','bar charts and pictograms',[[br1,br3],[br2,br3],[br2,br4]],{rule:'Read the scale first: is one step 1, 2, 5 or 10?',ex:[['★ = 5 children, ★★★','15 children'],['How many more?','subtract']],trap:'One star may mean more than one child.',ru:'bar chart — столбчатая диаграмма, pictogram — диаграмма из картинок. how many more — на сколько больше, fewer — меньше.'},[['bar chart','a chart with bars','столбчатая диаграмма'],['pictogram','a chart with pictures','диаграмма с картинками'],['fewer','a smaller number of things','меньше (штук)']]),
 Q('m16',0,'Word problems','read, think, solve',[[wp1,wp2],[wp3,wp5],[wp4,wp6]],{rule:'Find the key words, then choose + − × ÷',ex:[['altogether, more','often +'],['left, fewer','often −'],['in each','× or ÷']],trap:'Some problems have got two steps.',ru:'altogether — всего, left — осталось, in each — в каждом, shared equally — поделили поровну, together — вместе.'},[['altogether','all of them','всего'],['left','what we still have','осталось'],['together','with each other','вместе']])
 ];
+
+/* ---------- How the maths is read aloud ---------- */
+var UNIT={m:['metre','metres'],cm:['centimetre','centimetres'],mm:['millimetre','millimetres'],kg:['kilogram','kilograms'],g:['gram','grams'],l:['litre','litres'],ml:['millilitre','millilitres'],p:['penny','pence']};
+var PART=',,half,third,quarter,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth'.split(',');
+function partName(n,d){var w=PART[+d]||d+'th';return n==='1'?w:w==='half'?'halves':w+'s'}
+var WORDS2N=null;
+function digitsOf(w){if(!WORDS2N){WORDS2N={};for(var i=1;i<1000;i++)WORDS2N[inWords(i)]=i}return WORDS2N[w]||w}
+function mathSpeech(s){
+  return s.replace(/\b([1-9])(\d{3})\b/g,function(x,a,b){return x==='1000'?x:a+' thousand'+(+b?(+b<100?' and ':' ')+ +b:'')}).replace(/(do this|put together|take away): [+×÷−]/,'$1').replace('+ − × ÷','plus, minus, times or divided by').replace(/ → /g,', ').replace(/^(Write in digits: )(.*)\.$/,function(_,a,w){return a+digitsOf(w)+'.'})
+  .replace(/(\d),(\d{3})\b/g,'$1$2')
+  .replace(/★ = (\d+) children\./,'Each star is $1 children.').replace(/\?\s+\w+ ★.*$/,'?').replace(/altogether\? \d+p .*$/,'altogether?')
+  .replace(/Which number is [IVX]+\?/,'Which number is this?').replace(/(next top number\?).*$/,'$1').replace(/ = \? : 00.*$/,'.').replace(/ Write the minutes:.*$/,' Write the minutes.')
+  .replace(/\b(\d+):00\b/g,"$1 o'clock").replace(/\b(\d+):0(\d)\b/g,'$1 oh $2').replace(/\b(\d+):(\d\d)\b/g,'$1 $2')
+  .replace(/= \? minutes/,'equals how many minutes?').replace(/left\? \? over \d+/,'left?').replace(/= \? over (\d+)/g,function(_,d){return 'equals how many '+partName('2',d)+'?'}).replace(/(\d+) over (\d+)/g,function(_,n,d){return n+' '+partName(n,d)})
+  .replace(/\s*= \? (mm|cm|ml|kg|m|g|l|p)(?![a-z])/g,function(_,u){return ' equals how many '+UNIT[u][1]+'?'})
+  .replace(/£(\d+)/g,function(_,n){return n+(n==='1'?' pound':' pounds')}).replace(/£/g,'pounds')
+  .replace(/\b(\d+) ?(mm|cm|ml|kg|m|g|l|p)(?![a-z])/g,function(_,n,u){return n+' '+UNIT[u][n==='1'?0:1]}).replace(/\bin (cm|mm|ml|kg|g|m|l)(?![a-z])/g,function(_,u){return 'in '+UNIT[u][1]}).replace(/How many ml\b/g,'How many millilitres')
+  .replace(/, \?$/,'.').replace(/(^|[ ,(])\?(?= )/g,'$1what number').replace(/(^|[ ,])\?,/g,'$1what number,').replace(/([+×÷=] )\?$/,'$1what number?')
+  .replace(/ \+ /g,' plus ').replace(/ = /g,' equals ').replace(/\+/g,'plus').replace(/×/g,'times').replace(/÷/g,'divided by').replace(/−/g,'minus').replace(/=/g,'equals').replace(/,? [·…] /g,', ').replace(/ ([:?])/g,'$1').replace(/\s+/g,' ').trim();
+}
+/* ================= Challenge: the fourth level of every maths topic, close to Year 4 ================= */
+function big(){var d=d3();return [ri(1,9)].concat(d)}
+function xa1(m){var n=ri(1200,8800),s=pick([100,1000]),more=Math.random()<.5,a=more?n+s:n-s;return num(m,'What is <b>'+s+' '+(more?'more':'less')+'</b> than '+E(n)+'?',a,n+(more?' + ':' − ')+s+' = '+a,'Число из тысяч. Найди число на '+s+' '+(more?'больше':'меньше')+'.')}
+function xa2(m){var n,p=pick([10,100]);do{n=ri(111,989)}while(n%10===0||n%p===p/2);var a=Math.round(n/p)*p;return num(m,'Round '+E(n)+' to the nearest <b>'+p+'</b>.',a,n+' is between '+Math.floor(n/p)*p+' and '+Math.ceil(n/p)*p+'. It is nearer to '+a+'.','round — округли до '+(p===10?'десятков':'сотен')+'.')}
+function xb1(m){var s=pick([6,7,9,25]),k=ri(0,7),i=ri(1,3),l=[0,1,2,3,4].map(function(j){return s*(k+j)});return num(m,'Find the missing number.<br>'+E(l.map(function(x,j){return j===i?'?':x}).join(', ')),l[i],'The step is '+s+'.','Сначала найди шаг, потом пропущенное число.')}
+function xb2(m){var a=ri(1,5),l=[a],i;for(i=1;i<5;i++)l.push(l[i-1]+i+1);return num(m,'The step grows. What comes next?<br>'+E(l.slice(0,4).join(', ')+', ?'),l[4],'Steps: +2, +3, +4, then +5. '+l[3]+' + 5 = '+l[4]+'.','Шаг растёт: +2, +3, +4… Какое число следующее?')}
+function xc1(m){var a=ri(12,40)*10,b=ri(3,30)*10,c=ri(2,11)*10;return num(m,'Work it out: '+E(a+' + '+b+' − '+c),a+b-c,a+' + '+b+' = '+(a+b)+', then '+(a+b)+' − '+c+' = '+(a+b-c),'Два действия по порядку, слева направо.')}
+function xc2(m){var a=ri(130,480),k=pick([99,199,299]);return num(m,'Work it out: '+E(a+' + '+k),a+k,'Add '+(k+1)+', then take away 1: '+(a+k+1)+' − 1 = '+(a+k)+'.','Хитрость: прибавь '+(k+1)+' и отними 1.')}
+function xd1(m){var x=ri(1200,5800),y=ri(1150,3900);return num(m,'Add.<br>'+col(x,'+',y),x+y,'Start with the ones. Carry when you get 10 or more.','Сложи столбиком. Числа четырёхзначные, правило то же.')}
+function xd2(m){var x=ri(3200,9800),y=ri(1150,x-600);return num(m,'Subtract.<br>'+col(x,'−',y),x-y,'Check: '+(x-y)+' + '+y+' = '+x+'.','Вычти столбиком и проверь сложением.')}
+function xe1(m){var t=pick([6,7,9,11,12]),k=ri(3,12);return Math.random()<.5?num(m,E(k+' × '+t)+' = ?',k*t,k+' × '+t+' = '+k*t,'Умножь.'):num(m,E(k*t+' ÷ '+t)+' = ?',k,k+' × '+t+' = '+k*t,'Раздели.')}
+function xe2(m){var a=ri(2,7),b=ri(2,5),c=pick([3,4,8]);return num(m,'Brackets first: '+E('('+a+' + '+b+') × '+c),(a+b)*c,a+' + '+b+' = '+(a+b)+', then '+(a+b)+' × '+c+' = '+(a+b)*c,'Сначала действие в скобках.')}
+function xf1(m){var t=ri(3,6),x=ri(112,Math.floor(990/t));return num(m,E(x+' × '+t)+' = ?',x*t,Math.floor(x/100)*100*t+' + '+Math.floor(x/10)%10*10*t+' + '+x%10*t+' = '+x*t,'Умножь сотни, десятки и единицы, потом сложи.')}
+function xf2(m){var t=pick([3,4,5,6]),k=ri(12,24),b=ri(5,30);return num(m,'Work it out: '+E(k+' × '+t+' − '+b),k*t-b,k+' × '+t+' = '+k*t+', then '+k*t+' − '+b+' = '+(k*t-b),'Сначала умножение, потом вычитание.')}
+function xg1(m){var d=pick([3,4,5,6]),n=ri(2,d-1),k=ri(3,9);return num(m,fr(n,d)+' of a number is '+E(n*k)+'. What is the number?',d*k,'One part: '+n*k+' ÷ '+n+' = '+k+'. The whole: '+k+' × '+d+' = '+d*k+'.','Известна часть числа. Найди одну долю, потом всё число.')}
+function xh1(m){var b=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5]]),k=ri(3,6);return num(m,'Equivalent fractions: '+E(fr(b[0],b[1])+' = '+fr('?',b[1]*k))+'<br>Write the top number.',b[0]*k,b[1]+' × '+k+' = '+b[1]*k+', so '+b[0]+' × '+k+' = '+b[0]*k+'.','Во сколько раз выросло нижнее число? Во столько же раз вырастет верхнее.')}
+function xh2(m){var p=pick([[[1,2],[3,8]],[[1,2],[2,3]],[[3,4],[5,8]],[[2,3],[5,6]],[[1,2],[2,5]],[[3,5],[1,2]],[[7,10],[1,2]],[[1,3],[1,6]],[[3,4],[7,8]]]),a=p[0][0]/p[0][1]>p[1][0]/p[1][1]?p[0]:p[1],b=a===p[0]?p[1]:p[0];return ch(m,'Which fraction is <b>greater</b>?<br>'+fbar(p[0][0],p[0][1])+fbar(p[1][0],p[1][1]),fr(a[0],a[1]),[fr(b[0],b[1]),'They are equal'],'Look at the bars: the longer shaded part is greater.','Какая дробь больше? Сравни полоски.')}
+function xi1(m){var d=pick([7,8,9,10,12]),a=ri(2,d-3),b=ri(1,d-1-a),c=ri(1,a+b-1);return num(m,E(fr(a,d)+' + '+fr(b,d)+' − '+fr(c,d)+' = '+fr('?',d))+'<br>Write the top number.',a+b-c,a+' + '+b+' − '+c+' = '+(a+b-c)+'. The bottom number stays.','Два действия с верхними числами.')}
+function xi2(m){var d=pick([6,8,9,10,12]),a=ri(1,3),b=ri(1,d-a-1);return num(m,pick(NAMES3)+' eats '+fr(a,d)+' of a cake and Dad eats '+fr(b,d)+'. What fraction is left? '+E(fr('?',d))+'<br>Write the top number.',d-a-b,'The whole cake is '+fr(d,d)+'. '+d+' − '+a+' − '+b+' = '+(d-a-b)+'.','Целый торт — это '+fr(d,d)+'. Отними обе части.')}
+function xj1(m){var a=ri(1,3),b=ri(1,9)*50,c=ri(2,9)*100;return num(m,E(a+' kg '+b+' g')+' and '+E(c+' g')+'. What is the total mass in g?',a*1000+b+c,a*1000+' + '+b+' + '+c+' = '+(a*1000+b+c),'Переведи всё в граммы и сложи.')}
+function xj2(m){var g=pick([100,200,250,500]),l=ri(1,3);return num(m,'A bottle has '+l+' l of water. One glass holds '+g+' ml. How many glasses can you fill?',l*1000/g,l+' l = '+l*1000+' ml. '+l*1000+' ÷ '+g+' = '+l*1000/g+'.','В бутылке '+l+' л воды, в стакан входит '+g+' мл. Сколько стаканов получится?')}
+function xk1(m){var s=ri(4,9),b=ri(1,s-2),a=2*s-b;return num(m,'A rectangle is '+a+' cm long and '+b+' cm wide. A square has got the same perimeter. How long is one side of the square in cm?',s,'Perimeter: 2 × ('+a+' + '+b+') = '+4*s+'. One side: '+4*s+' ÷ 4 = '+s+'.','У прямоугольника и квадрата одинаковый периметр. Найди сторону квадрата.')}
+function xk2(m){var b=ri(3,9);return num(m,'A rectangle is '+b+' cm wide. It is <b>twice as long</b>. What is its perimeter in cm?',6*b,'Length: '+2*b+' cm. Perimeter: 2 × ('+2*b+' + '+b+') = '+6*b+'.','Ширина '+b+' см, длина в два раза больше. Найди периметр.')}
+function xl1(m){var n=ri(2,4),c=ri(3,19)*5,p=n*c>200?500:n*c>100?200:100;if(n*c===p)c+=5;p=n*c>200?500:n*c>100?200:100;return num(m,'One pen costs '+c+'p. You buy '+n+' pens and pay with £'+p/100+'. How many pence <b>change</b> do you get?',p-n*c,n+' × '+c+' = '+n*c+'p. '+p+' − '+n*c+' = '+(p-n*c)+'p.','Ручка стоит '+c+' пенсов, купили '+n+'. Сколько сдачи с '+p/100+' £?')}
+function xm1(m){var h=ri(1,10),a=pick([35,40,45,50,55]),d=pick([25,30,35,40,45,50]),e=a+d-60;if(e<0){d=30;e=a+d-60}var z=function(x){return (x<10?'0':'')+x};return num(m,'A film starts at '+h+':'+z(a)+' and ends at '+(h+1)+':'+z(e)+'. How many minutes does it <b>last</b>?',d,'To '+(h+1)+':00 it is '+(60-a)+' minutes, then '+e+' more: '+(60-a)+' + '+e+' = '+d+'.','Сначала досчитай до целого часа, потом прибавь остаток.')}
+function xm2(m){var h=ri(1,3),r=pick([5,10,15,20,25,40]);return num(m,h+(h===1?' hour':' hours')+' and '+r+' minutes = ? minutes',h*60+r,h+' × 60 = '+h*60+', and '+r+' more: '+(h*60+r)+'.','В часе 60 минут. Переведи всё в минуты.')}
+var WIND=['north','east','south','west'];
+function xn1(m){var s=ri(0,3),n=ri(1,3),cw=Math.random()<.5,e=(s+(cw?n:4-n))%4;return ch(m,'You face <b>'+WIND[s]+'</b>. You turn <b>'+n+'</b> right angle'+(n>1?'s':'')+' <b>'+(cw?'clockwise':'anticlockwise')+'</b>. Where do you face now?',WIND[e],shuffle(WIND.filter(function(x){return x!==WIND[e]})).slice(0,2),'Clockwise: north, east, south, west. Anticlockwise: north, west, south, east.','clockwise — по часовой стрелке, anticlockwise — против. north — север, east — восток, south — юг, west — запад.')}
+function xn2(m){var k=pick([0,1,2]),d=[ri(2,7)*10,90,ri(11,16)*10][k],o=['acute','right','obtuse'];return ch(m,'What is the name of this angle?<br>'+ray(d),o[k],o.filter(function(x,i){return i!==k}),'Acute is smaller than a right angle, obtuse is bigger.','acute — острый, right — прямой, obtuse — тупой.')}
+function xo1(m){var st=pick([2,5,10]),d=data(st),i=shuffle([0,1,2,3]),a=d.v[i[0]]+d.v[i[1]],b=d.v[i[2]],n=0;while(a<=b&&n++<30){d=data(st);a=d.v[i[0]]+d.v[i[1]];b=d.v[i[2]]}if(a<=b)return br4(m);return num(m,'How many children chose '+d.l[i[0]]+' or '+d.l[i[1]]+'? How many more is that than '+d.l[i[2]]+'? Write the second answer.<br>'+chart(d.l,d.v,st),a-b,d.v[i[0]]+' + '+d.v[i[1]]+' = '+a+'. '+a+' − '+b+' = '+(a-b)+'.','Сложи два столбика и узнай, на сколько это больше третьего. Запиши последний ответ.')}
+function xp1(m){var n=ri(3,6),k=ri(4,9),e=ri(2,9),t=n*k-e,f=pick([2,3,4]);while(t%f){e=e>8?1:e+1;t=n*k-e}return num(m,'There are '+n+' boxes with '+k+' cakes in each. Children eat '+e+' cakes. The rest go on '+f+' plates equally. How many cakes are on each plate?',t/f,n+' × '+k+' = '+n*k+'. '+n*k+' − '+e+' = '+t+'. '+t+' ÷ '+f+' = '+t/f+'.','Три действия: сколько было, сколько осталось, поровну на тарелки (plates).')}
+function xp2(m){var a=ri(12,30),t=pick([2,3]),l=ri(3,9);return num(m,'Leo has '+a+' cards. Max has '+t+' times as many. Max gives Leo '+l+' cards. How many cards has Max got now?',a*t-l,a+' × '+t+' = '+a*t+'. '+a*t+' − '+l+' = '+(a*t-l)+'.','times as many — во столько раз больше. Сколько карточек стало у Макса?')}
+var EXTRA={m1:[xa1,xa2],m2:[xb1,xb2],m3:[xc1,xc2],m4:[xd1,xd2],m5:[xe1,xe2],m6:[xf1,xf2],m7:[xg1],m8:[xh1,xh2],m9:[xi1,xi2],m10:[xj1,xj2],m11:[xk1,xk2],m12:[xl1],m13:[xm1,xm2],m14:[xn1,xn2],m15:[xo1],m16:[xp1,xp2]};
+MATHS.forEach(function(m){m.lv.push(EXTRA[m.id])});
+/* the home page shows new topics first: the numbers follow the same order */
+MATHS=MATHS.filter(function(m){return m.isNew}).concat(MATHS.filter(function(m){return !m.isNew}));
 var MODS=MATHS;
 render();
 /* ---------- Themes with our own characters: a small puppet theatre ---------- */

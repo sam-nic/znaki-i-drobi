@@ -125,3 +125,23 @@ Q('m14',1,'Angles and lines','right angles, parallel lines',[[an1],[an3,an1],[an
 Q('m15',1,'Charts and tables','bar charts and pictograms',[[br1,br3],[br2,br3],[br2,br4]],{rule:'Read the scale first: is one step 1, 2, 5 or 10?',ex:[['★ = 5 children, ★★★','15 children'],['How many more?','subtract']],trap:'One star may mean more than one child.',ru:'bar chart — столбчатая диаграмма, pictogram — диаграмма из картинок. how many more — на сколько больше, fewer — меньше.'},[['bar chart','a chart with bars','столбчатая диаграмма'],['pictogram','a chart with pictures','диаграмма с картинками'],['fewer','a smaller number of things','меньше (штук)']]),
 Q('m16',0,'Word problems','read, think, solve',[[wp1,wp2],[wp3,wp5],[wp4,wp6]],{rule:'Find the key words, then choose + − × ÷',ex:[['altogether, more','often +'],['left, fewer','often −'],['in each','× or ÷']],trap:'Some problems have got two steps.',ru:'altogether — всего, left — осталось, in each — в каждом, shared equally — поделили поровну, together — вместе.'},[['altogether','all of them','всего'],['left','what we still have','осталось'],['together','with each other','вместе']])
 ];
+
+/* ---------- How the maths is read aloud ---------- */
+var UNIT={m:['metre','metres'],cm:['centimetre','centimetres'],mm:['millimetre','millimetres'],kg:['kilogram','kilograms'],g:['gram','grams'],l:['litre','litres'],ml:['millilitre','millilitres'],p:['penny','pence']};
+var PART=',,half,third,quarter,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth'.split(',');
+function partName(n,d){var w=PART[+d]||d+'th';return n==='1'?w:w==='half'?'halves':w+'s'}
+var WORDS2N=null;
+function digitsOf(w){if(!WORDS2N){WORDS2N={};for(var i=1;i<1000;i++)WORDS2N[inWords(i)]=i}return WORDS2N[w]||w}
+function mathSpeech(s){
+  return s.replace(/\b([1-9])(\d{3})\b/g,function(x,a,b){return x==='1000'?x:a+' thousand'+(+b?(+b<100?' and ':' ')+ +b:'')}).replace(/(do this|put together|take away): [+×÷−]/,'$1').replace('+ − × ÷','plus, minus, times or divided by').replace(/ → /g,', ').replace(/^(Write in digits: )(.*)\.$/,function(_,a,w){return a+digitsOf(w)+'.'})
+  .replace(/(\d),(\d{3})\b/g,'$1$2')
+  .replace(/★ = (\d+) children\./,'Each star is $1 children.').replace(/\?\s+\w+ ★.*$/,'?').replace(/altogether\? \d+p .*$/,'altogether?')
+  .replace(/Which number is [IVX]+\?/,'Which number is this?').replace(/(next top number\?).*$/,'$1').replace(/ = \? : 00.*$/,'.').replace(/ Write the minutes:.*$/,' Write the minutes.')
+  .replace(/\b(\d+):00\b/g,"$1 o'clock").replace(/\b(\d+):0(\d)\b/g,'$1 oh $2').replace(/\b(\d+):(\d\d)\b/g,'$1 $2')
+  .replace(/= \? minutes/,'equals how many minutes?').replace(/left\? \? over \d+/,'left?').replace(/= \? over (\d+)/g,function(_,d){return 'equals how many '+partName('2',d)+'?'}).replace(/(\d+) over (\d+)/g,function(_,n,d){return n+' '+partName(n,d)})
+  .replace(/\s*= \? (mm|cm|ml|kg|m|g|l|p)(?![a-z])/g,function(_,u){return ' equals how many '+UNIT[u][1]+'?'})
+  .replace(/£(\d+)/g,function(_,n){return n+(n==='1'?' pound':' pounds')}).replace(/£/g,'pounds')
+  .replace(/\b(\d+) ?(mm|cm|ml|kg|m|g|l|p)(?![a-z])/g,function(_,n,u){return n+' '+UNIT[u][n==='1'?0:1]}).replace(/\bin (cm|mm|ml|kg|g|m|l)(?![a-z])/g,function(_,u){return 'in '+UNIT[u][1]}).replace(/How many ml\b/g,'How many millilitres')
+  .replace(/, \?$/,'.').replace(/(^|[ ,(])\?(?= )/g,'$1what number').replace(/(^|[ ,])\?,/g,'$1what number,').replace(/([+×÷=] )\?$/,'$1what number?')
+  .replace(/ \+ /g,' plus ').replace(/ = /g,' equals ').replace(/\+/g,'plus').replace(/×/g,'times').replace(/÷/g,'divided by').replace(/−/g,'minus').replace(/=/g,'equals').replace(/,? [·…] /g,', ').replace(/ ([:?])/g,'$1').replace(/\s+/g,' ').trim();
+}
