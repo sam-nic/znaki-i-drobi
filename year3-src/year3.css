@@ -23,3 +23,5 @@ svg.pic{width:min(100%,260px);height:auto;margin:6px 0}svg.pic.wide{width:min(10
 .pict{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:22px}.pict span:nth-child(even){color:var(--part);letter-spacing:.1em}
 details.box summary{min-height:32px}
 @media (max-width:480px){.q{font-size:23px}.opt,html .opts .opt{font-size:22px;padding:8px 6px}.opts.long .opt{font-size:20px;padding:12px 14px}.wl{grid-template-columns:1fr 1fr}.wd{padding:9px 10px}.wd b{font-size:19px;overflow-wrap:anywhere}.ex{font-size:25px}.row .btn.sm{flex:0 1 auto}}
+.story{gap:10px}.story p{font-size:21px;line-height:1.6;max-width:60ch}.story h3{font-size:24px}.qrow{scroll-margin-top:12px}
+@media (max-width:480px){.story p{font-size:20px}}

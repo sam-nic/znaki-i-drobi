@@ -276,11 +276,13 @@ svg.pic{width:min(100%,260px);height:auto;margin:6px 0}svg.pic.wide{width:min(10
 .pict{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:22px}.pict span:nth-child(even){color:var(--part);letter-spacing:.1em}
 details.box summary{min-height:32px}
 @media (max-width:480px){.q{font-size:23px}.opt,html .opts .opt{font-size:22px;padding:8px 6px}.opts.long .opt{font-size:20px;padding:12px 14px}.wl{grid-template-columns:1fr 1fr}.wd{padding:9px 10px}.wd b{font-size:19px;overflow-wrap:anywhere}.ex{font-size:25px}.row .btn.sm{flex:0 1 auto}}
+.story{gap:10px}.story p{font-size:21px;line-height:1.6;max-width:60ch}.story h3{font-size:24px}.qrow{scroll-margin-top:12px}
+@media (max-width:480px){.story p{font-size:20px}}
 </style>
 </head><body>
 <div id="app"></div>
 <script>
-var PAGE={title:"Maths: Year 3",key:"maths_y3_v1",version:"v.271226.1",format:1,other:["english-y3.html", "English"],groups:[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]};
+var PAGE={title:"Maths: Year 3",key:"maths_y3_v1",version:"v.271226.2",format:1,other:["english-y3.html", "English"],groups:[[function(m){return m.isNew},'New topics',''],[function(m){return !m.isNew},'You know it. Now in English','']]};
 /* ================= Engine for the Year 3 pages: topics, practice, check ================= */
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
@@ -319,24 +321,26 @@ function savedRun(kind,mod){var r=runsRead()[kind+':'+(mod||'')];return r&&r.v==
 function lastRunSaved(){var m=runsRead();return Object.keys(m).map(function(k){var a=k.split(':');return savedRun(a[0],a[1])}).filter(Boolean).sort(function(a,b){return b.ts-a.ts})[0]||null}
 
 /* ---------- Building tasks ---------- */
-function sig(t){return t.q+'|'+(t.choice?t.choice.opts[t.choice.correct]:t.ans)}
+function sig(t){return (t.v?JSON.stringify(t.v):'')+t.q+'|'+(t.choice?t.choice.opts[t.choice.correct]:t.ans)}
 function make(id,lv,g,word){var m=modOf(id),t=m.lv[lv][g](id,word);t.g=[lv,g];return t}
 function vocTask(id,i){var W=modOf(id).W,w=W[i],o=[],all=[];MODS.forEach(function(m){(m.W||[]).forEach(function(x){if(x[0]!==w[0]&&x[2]!==w[2]&&all.indexOf(x[0])<0)all.push(x[0])})});
   var own=shuffle(W.filter(function(x){return x!==w}).map(function(x){return x[0]})).slice(0,2);o=own;while(o.length<2){var z=pick(all);if(o.indexOf(z)<0)o.push(z)}
   var t=ch(id,'Which word means: <b>'+w[1]+'</b>?',w[0],o,'<b>'+w[0]+'</b> = '+w[1]+'. '+w[2]+'.','Какое слово подходит к объяснению? По-русски это «'+w[2]+'».');t.voc=i;return t}
 function fresh(f,seen){var t,n=0;do{t=f()}while(seen[sig(t)]&&++n<40);seen[sig(t)]=1;return t}
 function taskSet(id,n){
+  if(modOf(id).story)return storySet(id,n);
   var m=modOf(id),l=[],seen={},v=m.W?2:0,w=m.L.words?shuffle(m.L.words.map(function(x){return x[0]})):null;
   if(v)shuffle(m.W.map(function(x,i){return i})).slice(0,v).forEach(function(i){l.push(vocTask(id,i))});
   for(var i=0;i<n-v;i++)(function(i){var lv=Math.min(2,Math.floor(i*3/(n-v))),g=i%m.lv[lv].length;l.push(fresh(function(){return make(id,lv,g,w?w[i%w.length]:undefined)},seen))})(i);
   return l;
 }
 function similar(t){
+  if(t.v)return storySimilar(t);
   if(t.voc!==undefined)return vocTask(t.mod,t.voc);
   if(t.word)return make(t.mod,t.g[0],t.g[1],t.word);
   var s={};s[sig(t)]=1;return fresh(function(){return make(t.mod,t.g[0],t.g[1])},s);
 }
-function dailyMods(){var p=progress(),l=MODS.filter(function(m){return p[m.id].passed||p[m.id].trained||p[m.id].failed});return l}
+function dailyMods(){var p=progress(),l=MODS.filter(function(m){return !m.story&&(p[m.id].passed||p[m.id].trained||p[m.id].failed)});return l}
 function dayOf(ts){var d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
 function dailyDone(){return st.events.some(function(e){return e.kind==='daily'&&dayOf(e.ts)===dayOf(Date.now())})}
 function dailySet(){var l=shuffle(dailyMods()),o=[],seen={};for(var i=0;i<DAILY_N;i++)(function(m,lv){o.push(fresh(function(){return make(m.id,lv,ri(0,m.lv[lv].length-1))},seen))})(l[i%l.length],i<2?0:i<4?1:2);return o}
@@ -351,7 +355,7 @@ function planned(r){return r.tasks.filter(function(t){return !t.retry}).length}
 
 /* ---------- Voice ---------- */
 var VOICE=typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
-function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s),v=speechSynthesis.getVoices().filter(function(x){return /^en[-_]GB/i.test(x.lang)});u.lang='en-GB';u.rate=.85;if(v.length)u.voice=v.filter(function(x){return x.localService})[0]||v[0];speechSynthesis.speak(u)}catch(e){}}
+function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var v=speechSynthesis.getVoices().filter(function(x){return /^en[-_]GB/i.test(x.lang)});(s.match(/[^.!?]+[.!?”]*\s*/g)||[s]).forEach(function(x){var u=new SpeechSynthesisUtterance(x);u.lang='en-GB';u.rate=.85;if(v.length)u.voice=v.filter(function(y){return y.localService})[0]||v[0];speechSynthesis.speak(u)})}catch(e){}}
 function plain(h){return h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,' $1 over $2 ').replace(/<span class="(?:sign|week)"[\s\S]*?<\/span>/g,' ').replace(/<span class="gap"><\/span>/g,' … ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/ × /g,' times ').replace(/ ÷ /g,' divided by ').replace(/ − /g,' minus ').replace(/ = \?\s*$/,' equals what?').replace(/\?(?=\s*[+×÷=])/g,'what number').replace(/\s+/g,' ').trim()}
 function sayOf(t){return t.word||plain(t.q)}
 function speaker(s,label){return VOICE?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
@@ -381,6 +385,8 @@ function next(){
   var r=st.run;if(r.phase!=='fb')return;
   if(r.i===r.tasks.length-1)return finishRun();
   r.i++;r.phase='ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
+  /* the same text goes on: show the next question, the text stays right above it */
+  var a=r.tasks[r.i-1],b=r.tasks[r.i],q=app.querySelector('.qrow');if(b.v&&a.v&&JSON.stringify(a.v)===JSON.stringify(b.v)&&q&&q.scrollIntoView)q.scrollIntoView({block:narrow()?'start':'center'});
 }
 function finishRun(){
   var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=r.results.length;
@@ -415,9 +421,10 @@ function renderLesson(){
   var m=modOf(st.mod),L=m.L,x=progress()[m.id],lk=locked(m.id),tr=savedRun('train',m.id),ck=savedRun('check',m.id),d=halfDone(m.id);
   var h='<div class="top"><div class="brand">'+m.title+'</div><button class="btn sm" id="back">All topics</button></div><section class="sheet">';
   h+='<div class="box rule"><div class="row between"><div class="h">Rule</div>'+speaker(plain(L.rule),'Listen to the rule')+'</div><p class="big">'+L.rule+'</p></div>';
+  if(m.story)h+=storyBox(m.id,st.sample&&st.sample[0]===m.id?st.sample[1]:(st.sample=[m.id,STORIES[m.id].v()])[1]);
   if(L.ex)h+='<div class="box"><div class="h">Examples</div>'+L.ex.map(function(e){return '<div class="exr">'+(m.ch==='en'?speaker(e[0]):'')+'<span><b>'+e[0]+'</b> <span class="soft">'+e[1]+'</span></span></div>'}).join('')+'</div>';
   if(L.words)h+='<div class="box"><div class="h">Words: tap and listen</div><div class="wl">'+L.words.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0])+'"><span class="sign">'+w[2]+'</span><b>'+w[0]+'</b><span lang="ru">'+w[1]+'</span></button>'}).join('')+'</div></div>';
-  if(m.W)h+='<div class="box"><div class="h">Key words: tap and listen</div><div class="wl">'+m.W.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0]+'. '+w[1])+'"><b>'+w[0]+'</b><span>'+w[1]+'</span><span lang="ru">'+w[2]+'</span></button>'}).join('')+'</div></div>';
+  if(m.W)h+='<div class="box"><div class="h">Key words: tap and listen</div>'+wordList(m.W)+'</div>';
   h+='<div class="box warn"><div class="h">Be careful</div><p>'+L.trap+'</p></div>';
   h+='<details class="box"><summary lang="ru">По-русски</summary><p lang="ru">'+L.ru+'</p></details>';
   if(lk)h+='<div class="box warn"><b>First practise, then check</b><p>Answer '+UNLOCK_N+' of '+TRAIN_N+' practice questions. Done: '+d+' of '+UNLOCK_N+'.</p>'+bar(d,UNLOCK_N)+'<p lang="ru" class="note">Сначала реши половину практики, потом откроется проверка.</p></div>';
@@ -430,6 +437,8 @@ function renderLesson(){
 var COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 var PRAISE=['Correct!','Excellent!','Super!','Well done!','Great!','Yes!'],spoken=null;
 function narrow(){return innerWidth<560}
+function storyBox(id,v){var s=STORIES[id].f(v);return '<article class="box story"><div class="row between"><div class="h">Read</div>'+speaker(s.t+'. '+plain(s.p.join(' ')),'Listen to the text')+'</div>'+storyHTML(s)+'</article>'}
+function wordList(W){return '<div class="wl">'+W.map(function(w){return '<button type="button" class="wd" data-say="'+esc(w[0]+'. '+w[1])+'"><b>'+w[0]+'</b><span>'+w[1]+'</span><span lang="ru">'+w[2]+'</span></button>'}).join('')+'</div>'}
 function slots(t,r,lock){
   var h='<div class="line'+(t.letters?' letters':'')+(lock?(r.fb.res==='ok'?' ok':' bad'):'')+'" aria-label="Your answer">';
   if(t.letters){var k=0;h+=t.ans.split(' ').map(function(w){return '<span class="grp" style="--n:'+w.length+'">'+w.split('').map(function(){var i=r.picks[k],s=i===undefined?'<span class="slot"></span>':'<button type="button" class="tile" data-un="'+k+'"'+(lock?' disabled':'')+'>'+esc(t.tiles[i])+'</button>';k++;return s}).join('')+'</span>'}).join('')}
@@ -441,6 +450,7 @@ function renderRun(){
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
   h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
+  if(t.v)h+=storyBox(t.mod,t.v)+'<details class="box"><summary>Words</summary>'+wordList(modOf(t.mod).W)+'</details>';
   h+='<div class="qrow"><div class="q">'+t.q+'</div>'+speaker(sayOf(t),'Listen')+'</div>';
   if(t.choice){
     h+='<div class="opts'+(t.choice.opts.some(function(o){return plain(o).length>16||narrow()&&plain(o).replace(' over ','').length>7})?' long':'')+'">'+t.choice.opts.map(function(o,k){return '<button class="opt'+(lock?k===t.choice.correct?' right':k===r.picked?' wrong':'':'')+'" data-opt="'+k+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
