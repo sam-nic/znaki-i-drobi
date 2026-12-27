@@ -70,7 +70,14 @@ function planned(r){return r.tasks.filter(function(t){return !t.retry}).length}
 
 /* ---------- Voice ---------- */
 var VOICE=typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
-function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var v=speechSynthesis.getVoices().filter(function(x){return /^en[-_]GB/i.test(x.lang)});(s.match(/[^.!?]+[.!?”]*\s*/g)||[s]).forEach(function(x){var u=new SpeechSynthesisUtterance(x);u.lang='en-GB';u.rate=.85;if(v.length)u.voice=v.filter(function(y){return y.localService})[0]||v[0];speechSynthesis.speak(u)})}catch(e){}}
+/* the best voice of the device: neural first, then clear British ones; toy voices never win */
+function voiceRank(v){var n=v.name,s=0;if(!/^en/i.test(v.lang))return -1;if(/Eddy|Flo\b|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|compact|espeak/i.test(n))return 0;
+  if(/natural|neural/i.test(n))s+=60;else if(/premium/i.test(n))s+=55;else if(/enhanced|siri/i.test(n))s+=45;else if(/google/i.test(n))s+=35;else s+=10;
+  if(/^en[-_]GB/i.test(v.lang))s+=20;else if(/^en[-_]US/i.test(v.lang))s+=5;return s}
+function voices(){try{return speechSynthesis.getVoices().filter(function(v){return voiceRank(v)>0}).sort(function(a,b){return voiceRank(b)-voiceRank(a)})}catch(e){return []}}
+function myVoice(){var l=voices(),n='';try{n=localStorage.getItem('y3_voice')}catch(e){}return l.filter(function(v){return v.name===n})[0]||l[0]||null}
+function voiceBox(){var l=VOICE?voices().slice(0,8):[],m=myVoice();return l.length<2?'':'<section class="sheet" id="vb"><label for="vs"><b>Voice</b></label><div class="row"><select id="vs">'+l.map(function(v){return '<option'+(v===m?' selected':'')+' value="'+esc(v.name)+'">'+esc(v.name)+'</option>'}).join('')+'</select>'+speaker('Hello! Let us read and learn together.','Listen to the voice')+'</div></section>'}
+function speak(s){if(!VOICE)return;try{speechSynthesis.cancel();var v=myVoice();(s.match(/[^.!?]+[.!?”]*\s*/g)||[s]).forEach(function(x){var u=new SpeechSynthesisUtterance(x);u.lang=v?v.lang:'en-GB';u.rate=.88;if(v)u.voice=v;speechSynthesis.speak(u)})}catch(e){}}
 function plain(h){return h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,' $1 over $2 ').replace(/<span class="(?:sign|week)"[\s\S]*?<\/span>/g,' ').replace(/<span class="gap"><\/span>/g,' … ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/ × /g,' times ').replace(/ ÷ /g,' divided by ').replace(/ − /g,' minus ').replace(/ = \?\s*$/,' equals what?').replace(/\?(?=\s*[+×÷=])/g,'what number').replace(/\s+/g,' ').trim()}
 function sayOf(t){return t.word||plain(t.q)}
 function speaker(s,label){return VOICE?'<button type="button" class="btn sm spk" data-say="'+esc(s)+'" aria-label="'+(label||'Listen')+'">🔊</button>':''}
@@ -101,7 +108,7 @@ function next(){
   if(r.i===r.tasks.length-1)return finishRun();
   r.i++;r.phase='ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
   /* the same text goes on: show the next question, the text stays right above it */
-  var a=r.tasks[r.i-1],b=r.tasks[r.i],q=app.querySelector('.qrow');if(b.v&&a.v&&JSON.stringify(a.v)===JSON.stringify(b.v)&&q&&q.scrollIntoView)q.scrollIntoView({block:narrow()?'start':'center'});
+  var a=r.tasks[r.i-1],b=r.tasks[r.i],q=app.querySelector('.qrow');if(innerWidth<900&&b.v&&a.v&&JSON.stringify(a.v)===JSON.stringify(b.v)&&q&&q.scrollIntoView)q.scrollIntoView({block:narrow()?'start':'center'});
 }
 function finishRun(){
   var r=st.run,score=r.results.filter(function(x){return x.ok}).length,max=r.results.length;
@@ -129,7 +136,8 @@ function renderHome(){
     h+='<section class="sheet"><h2>'+g[1]+'</h2>'+(g[2]?'<p class="note">'+g[2]+'</p>':'')+'<div class="mods">';
     MODS.filter(g[0]).forEach(function(m){h+='<button class="mod" data-open="'+m.id+'"><span class="n">'+(MODS.indexOf(m)+1)+'</span><span class="t"><b>'+m.title+'</b><span>'+m.sub+'</span></span>'+chip(m.id,p)+'</button>'});
     h+='</div></section>'});
-  app.innerHTML=h;
+  app.innerHTML=h+voiceBox();
+  var vs=document.getElementById('vs');if(vs)vs.onchange=function(){try{localStorage.setItem('y3_voice',vs.value)}catch(e){}speak('Hello! Let us read and learn together.')};
   var d=document.getElementById('daily');if(d)d.onclick=function(){startRun('daily')};
 }
 function renderLesson(){
@@ -165,8 +173,11 @@ function renderRun(){
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
   h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
-  if(t.v)h+=storyBox(t.mod,t.v)+'<details class="box"><summary>Words</summary>'+wordList(modOf(t.mod).W)+'</details>';
+  /* wide screens: the text or the picture on the left, the answer on the right */
+  var split=t.v||(t.num&&COARSE)||/<svg class="pic|class="pict/.test(t.q);h+='<div class="cols'+(split?' two':'')+(lock?' lock':'')+'"><div class="side">';
+  if(t.v)h+=storyBox(t.mod,t.v)+'<details class="box"><summary>Words</summary>'+wordList(modOf(t.mod).W)+'</details></div><div class="side">';
   h+='<div class="qrow"><div class="q">'+t.q+'</div>'+speaker(sayOf(t),'Listen')+'</div>';
+  if(!t.v)h+='</div><div class="side">';
   if(t.choice){
     h+='<div class="opts'+(t.choice.opts.some(function(o){return plain(o).length>16||narrow()&&plain(o).replace(' over ','').length>7})?' long':'')+'">'+t.choice.opts.map(function(o,k){return '<button class="opt'+(lock?k===t.choice.correct?' right':k===r.picked?' wrong':'':'')+'" data-opt="'+k+'"'+(lock?' disabled':'')+'>'+o+'</button>'}).join('')+'</div>';
   }else if(t.tiles){
@@ -179,7 +190,7 @@ function renderRun(){
   if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b><div class="sol">'+t.steps+'</div><p class="note">Now try one more like this.</p></div>';
   else if(r.fb)h+='<div class="fb form"><b>'+(t.tiles?'Use all the '+(t.letters?'letters':'words')+'.':t.num?'Write a number.':'Write your answer.')+'</b></div>';
   if(st.ru)h+='<div class="box ru" lang="ru">'+t.ru+'</div>';
-  h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></section>';
+  h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></div></div></section>';
   app.innerHTML=h;
   document.getElementById('quit').onclick=function(){keepRun();if(r.mod)go('lesson',r.mod);else go('home')};
   document.getElementById('ru').onclick=function(){st.ru=!st.ru;render()};
@@ -231,3 +242,5 @@ document.addEventListener('keydown',function(e){
   if(e.target&&e.target.tagName==='BUTTON')return;
   var b=document.getElementById('nxt')||document.getElementById('go');if(b){e.preventDefault();b.click()}
 });
+/* browsers load the list of voices a little later than the page */
+if(VOICE&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){if(st.view==='home'&&!document.getElementById('vb')){var h=voiceBox();if(h)render()}});

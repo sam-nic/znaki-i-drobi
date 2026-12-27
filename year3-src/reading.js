@@ -107,7 +107,7 @@ function storyTask(id,v,lv,k){
 /* practice: two versions of the text, six questions each; check: one version, eight questions */
 function storySet(id,n){
   var S=STORIES[id],l=[],parts=n>8?2:1;
-  for(var p=0;p<parts;p++){var v=S.v(),m=n/parts,s=S.f(v),c=m===6?[2,2,2]:[3,3,2];c.forEach(function(q,lv){shuffle(s.q[lv].map(function(x,i){return i})).slice(0,q).forEach(function(k){l.push(storyTask(id,v,lv,k))})})}
+  for(var p=0;p<parts;p++){var v,g=0;do{v=S.v()}while(l.length&&JSON.stringify(v)===JSON.stringify(l[0].v)&&++g<50);var m=n/parts,s=S.f(v),c=m===6?[2,2,2]:[3,3,2];c.forEach(function(q,lv){shuffle(s.q[lv].map(function(x,i){return i})).slice(0,q).forEach(function(k){l.push(storyTask(id,v,lv,k))})})}
   return l;
 }
 function storySimilar(t){var n=STORIES[t.mod].f(t.v).q[t.k[0]].length,k;do{k=ri(0,n-1)}while(k===t.k[1]);return storyTask(t.mod,t.v,t.k[0],k)}
