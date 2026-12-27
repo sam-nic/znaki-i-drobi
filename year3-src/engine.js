@@ -189,9 +189,22 @@ function render(){if(st.view!=='run')hush();({home:renderHome,lesson:renderLesso
 function go(view,mod){st.view=view;if(mod)st.mod=mod;render();window.scrollTo(0,0)}
 function bar(n,of){return '<div class="bar" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
 function chip(id,p){var x=p[id];return x.passed?'<span class="chip ok">★ done</span>':x.failed?'<span class="chip need">practise</span>':savedRun('train',id)||savedRun('check',id)?'<span class="chip key">started</span>':''}
+/* ---------- Version: shown at the start; what is new stays until OK; a newer published version offers a button ---------- */
+var newer='';
+function seenVersion(){try{return localStorage.getItem(LS+'_seen')}catch(e){return VERSION}}
+function newsBox(){
+  if(newer)return '<section class="sheet news"><h3>New version: '+newer+'</h3><p lang="ru">Вышло обновление. Сейчас открыта '+VERSION+'.</p><div class="row"><button class="btn main" id="upd">Update</button></div></section>';
+  if(seenVersion()===VERSION)return '';
+  return '<section class="sheet news"><h3>New version: '+VERSION+'</h3><ul lang="ru">'+PAGE.news.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><div class="row"><button class="btn main" id="seen">OK</button></div></section>';
+}
+function askVersion(){
+  if(typeof fetch==='undefined'||location.protocol==='file:')return;
+  fetch('year3-version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(/^v\.\d{6}\.\d+$/.test(v)&&v!==VERSION&&v!==newer){newer=v;if(st.view==='home')render()}}).catch(function(){});
+}
 function renderHome(){
   var p=progress(),n=nextMod(),s=lastRunSaved(),done=MODS.filter(function(m){return p[m.id].passed}).length;
-  var h='<div class="top"><div class="brand">'+PAGE.title+' <small>'+VERSION+'</small></div><a class="btn sm lnk" href="'+PAGE.other[0]+'">'+PAGE.other[1]+'</a></div>';
+  var h='<div class="top"><div class="brand">'+PAGE.title+' <span class="ver">'+VERSION+'</span></div><a class="btn sm lnk" href="'+PAGE.other[0]+'">'+PAGE.other[1]+'</a></div>';
+  h+=newsBox();
   if(s)h+='<section class="sheet goon"><div class="meta">You stopped here</div><h3>'+runTitle(s)+'</h3><p>Question '+(s.tasks.slice(0,s.i+1).filter(function(t){return !t.retry}).length)+' of '+planned(s)+'</p><div class="row"><button class="btn pen" data-go-on="'+s.kind+':'+(s.mod||'')+'">Continue</button></div></section>';
   h+='<section class="sheet"><div class="row between"><h2>'+(n?'Next: '+n.title:'All topics done!')+'</h2><b>★ '+done+' of '+MODS.length+'</b></div>'+bar(done,MODS.length)+(n?'<div class="row"><button class="btn main" data-open="'+n.id+'">Let\'s go</button></div>':'')+'</section>';
   if(dailyMods().length)h+='<section class="sheet"><h3>Five for today</h3>'+(dailyDone()?'<p>Done! Come back tomorrow.</p>':'<p>Five questions from the topics you know.</p><div class="row"><button class="btn" id="daily">Start</button></div>')+'</section>';
@@ -201,6 +214,8 @@ function renderHome(){
     h+='</div></section>'});
   app.innerHTML=h+voiceBox();
   var vs=document.getElementById('vs');if(vs)vs.onchange=function(){try{localStorage.setItem('y3_voice',vs.value)}catch(e){}speak('Hello! Let us read and learn together.')};
+  var o=document.getElementById('seen');if(o)o.onclick=function(){try{localStorage.setItem(LS+'_seen',VERSION)}catch(e){}render()};
+  var up=document.getElementById('upd');if(up)up.onclick=function(){location.replace(location.pathname+'?'+newer)};
   var d=document.getElementById('daily');if(d)d.onclick=function(){startRun('daily')};
 }
 function renderLesson(){
@@ -310,3 +325,4 @@ document.addEventListener('keydown',function(e){
 });
 /* browsers load the list of voices a little later than the page */
 if(VOICE&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){if(st.view==='home'&&!document.getElementById('vb')){var h=voiceBox();if(h)render()}});
+askVersion();document.addEventListener('visibilitychange',function(){if(!document.hidden)askVersion()});

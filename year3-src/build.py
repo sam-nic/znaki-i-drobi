@@ -3,12 +3,18 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.271226.5'
+VERSION='v.271226.6'
+# shown at the start of this version, in Russian, for the parents
+NEWS={'english-y3':['Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.','Вопросы читаются вслух сами, кнопка 🔊 повторяет.'],
+ 'maths-y3':['Сложность подстраивается под ответы: два верных подряд — примеры сложнее, две ошибки подряд — легче.','Новый уровень Challenge: числа до 10 000, скобки, задачи в 2–3 действия.','Темы пронумерованы подряд, от 1 до 16.']}
+open('../year3-version.txt','w').write(VERSION+'\n')
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
 show=''.join(R(f'../show-src/{f}.js') for f in ['1cast','2world','3acts','4lose','5ui'])
 for a,b in [("'maths_sound'","'y3_sound'"),("'maths_skin'","'y3_skin'"),("'maths_tricks'","'y3_tricks'")]:
     assert a in show;show=show.replace(a,b)
+a="app.children[app.querySelector('.goon')?2:1]";assert a in show # news first, then the saved practice, then the characters
+show=show.replace(a,"app.children[1+app.querySelectorAll('.goon,.news').length]")
 def swap(s,l):
     for a,b in l: assert a in s,a;s=s.replace(a,b)
     return s
@@ -21,7 +27,7 @@ P={
 REC=''.join(sorted(x[:-4] for x in os.listdir('../year3-audio') if x.endswith('.m4a'))) if os.path.isdir('../year3-audio') else ''
 for f,p in P.items():
     rec=REC
-    page='var PAGE={title:%s,key:%s,version:%s,format:1,maths:%s,recorded:%s,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),'true' if f=='maths-y3' else 'false','true' if rec else 'false',json.dumps(p['other']),p['groups'])
+    page='var PAGE={title:%s,key:%s,version:%s,format:1,news:%s,maths:%s,recorded:%s,other:%s,groups:%s};\n'%(json.dumps(p['title']),json.dumps(p['key']),json.dumps(VERSION),json.dumps(NEWS[f],ensure_ascii=False),'true' if f=='maths-y3' else 'false','true' if rec else 'false',json.dumps(p['other']),p['groups'])
     html=f'''<!doctype html>
 <html lang="en-GB"><head>
 <meta charset="utf-8">
