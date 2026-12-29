@@ -3,11 +3,11 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.291226.1'
+VERSION='v.291226.2'
 # shown at the start of this version, in Russian, for the parents
 RECORDED=['english-y3','maths-y3'] # pages whose phrases are all in year3-audio
-NEWS={'english-y3':['В математике появился раздел с обучением таблице умножения. В английском всё по-прежнему.','Новый голос: все фразы записаны, английский голос Fable.','После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
- 'maths-y3':['Новый раздел «Learn the times tables»: учим таблицу умножения по шагам, от рядов точек до проверки.','После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.']}
+NEWS={'english-y3':['Проверку темы можно начать заново кнопкой «Start the check again», если решена половина практики.','Новый голос: все фразы записаны, английский голос Fable.','После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
+ 'maths-y3':['Проверку темы можно начать заново кнопкой «Start the check again», если решена половина практики.','Новый раздел «Learn the times tables»: учим таблицу умножения по шагам, от рядов точек до проверки.','После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.']}
 open('../year3-version.txt','w').write(VERSION+'\n')
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))

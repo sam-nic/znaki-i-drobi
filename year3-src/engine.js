@@ -26,6 +26,11 @@ function progress(){var p={};MODS.forEach(function(m){p[m.id]={passed:false,fail
 function halfDone(id){var r=savedRun('train',id);return r?r.done:0}
 /* after a failed check the topic check opens again when half of a practice is done */
 function locked(id){var x=progress()[id];return !!x.failed&&!(x.trained>=x.failed)&&halfDone(id)<UNLOCK_N}
+/* the check can be started from the beginning once half of a practice has been done */
+function canRestart(id){return !locked(id)&&(progress()[id].trained>0||halfDone(id)>=UNLOCK_N)}
+function againBtn(mod,text){return '<button type="button" class="btn sm" data-again="'+mod+'">'+text+'</button>'}
+/* two mistakes: the check cannot be passed any more, so the new start is at hand */
+function againTop(r){return r.kind==='check'&&!r.tb&&r.results.concat(r.vocab||[]).filter(function(x){return !x.ok}).length>MISS_MAX&&canRestart(r.mod)?againBtn(r.mod,'Start again'):''}
 function nextMod(){var p=progress();return MODS.filter(function(m){return p[m.id].failed})[0]||MODS.filter(function(m){return !p[m.id].passed})[0]||null}
 
 /* ---------- Unfinished runs ---------- */
@@ -84,9 +89,9 @@ function refit(r,i){
   r.tasks[i]=fresh(function(){return make(t.mod,lv,i%gs.length,t.word)},seen);
 }
 function stars(r){if(r.kind!=='train'||r.lv===undefined)return '';var n=topLv(r.mod)+1,s='';for(var i=0;i<n;i++)s+=i<=r.lv?'★':'☆';return '<span class="lvl" title="Level '+(r.lv+1)+' of '+n+'">'+(r.lv===3?'Challenge ':'Level ')+s+'</span>'}
-function startRun(kind,mod){
+function startRun(kind,mod,again){
   if(kind==='check'&&locked(mod))return;
-  var old=savedRun(kind,mod);
+  var old=again?null:savedRun(kind,mod);
   if(old){st.run=old}
   else st.run={v:PAGE.format,kind:kind,mod:mod||null,tasks:kind==='daily'?dailySet():taskSet(mod,kind==='check'?CHECK_N:TRAIN_N),i:0,done:0,phase:'ask',fb:null,input:'',picked:null,picks:[],results:[]};
   if(!old&&kind==='train'){var R=st.run;R.lv=Math.max(0,lvOf(mod)-1);R.hot=0;R.bad=0;for(var q=0;q<R.tasks.length;q++)refit(R,q)}
@@ -206,7 +211,7 @@ function renderHome(){
   var p=progress(),n=nextMod(),s=lastRunSaved(),done=MODS.filter(function(m){return p[m.id].passed}).length;
   var h='<div class="top"><div class="brand">'+PAGE.title+' <span class="ver">'+VERSION+'</span></div><a class="btn sm lnk" href="'+PAGE.other[0]+'">'+PAGE.other[1]+'</a></div>';
   h+=newsBox();
-  if(s)h+='<section class="sheet goon"><div class="meta">You stopped here</div><h3>'+runTitle(s)+'</h3><p>Question '+(s.tasks.slice(0,s.i+1).filter(function(t){return !t.retry}).length)+' of '+planned(s)+'</p><div class="row"><button class="btn pen" data-go-on="'+s.kind+':'+(s.mod||'')+'">Continue</button></div></section>';
+  if(s)h+='<section class="sheet goon"><div class="meta">You stopped here</div><h3>'+runTitle(s)+'</h3><p>Question '+(s.tasks.slice(0,s.i+1).filter(function(t){return !t.retry}).length)+' of '+planned(s)+'</p><div class="row"><button class="btn pen" data-go-on="'+s.kind+':'+(s.mod||'')+'">Continue</button>'+(s.kind==='check'&&canRestart(s.mod)?againBtn(s.mod,'Start the check again'):'')+'</div></section>';
   h+='<section class="sheet"><div class="row between"><h2>'+(n?'Next: '+n.title:'All topics done!')+'</h2><b>★ '+done+' of '+MODS.length+'</b></div>'+bar(done,MODS.length)+(n?'<div class="row"><button class="btn main" data-open="'+n.id+'">Let\'s go</button></div>':'')+'</section>';
   if(PAGE.maths)h+=tbHomeCard();
   if(dailyMods().length)h+='<section class="sheet"><h3>Five for today</h3>'+(dailyDone()?'<p>Done! Come back tomorrow.</p>':'<p>Five questions from the topics you know.</p><div class="row"><button class="btn" id="daily">Start</button></div>')+'</section>';
@@ -232,7 +237,7 @@ function renderLesson(){
   h+='<details class="box"><summary lang="ru">По-русски</summary><p lang="ru">'+L.ru+'</p></details>';
   if(lk)h+='<div class="box warn"><b>First practise, then check</b><p>Answer '+UNLOCK_N+' of '+TRAIN_N+' practice questions. Done: '+d+' of '+UNLOCK_N+'.</p>'+bar(d,UNLOCK_N)+'<p lang="ru" class="note">Сначала реши половину практики, потом откроется проверка.</p></div>';
   if(m.id==='m5'||m.id==='m6')h+='<div class="box"><b>Do you know the tables?</b><p lang="ru" class="note">Если таблица ещё не запомнилась, сначала выучи её здесь.</p><div class="row"><button class="btn" data-tables="1">Learn the times tables</button></div></div>';
-  h+='<div class="row"><button class="btn '+(x.trained&&!lk?'':'main')+'" id="tr">'+(tr?'Continue practice':'Practice')+'</button><button class="btn '+(x.trained&&!lk?'main':'')+'" id="ck"'+(lk?' disabled':'')+'>'+(ck?'Continue the check':'Check')+'</button></div><p class="note">Check: '+CHECK_N+' questions, one mistake is OK.</p></section>';
+  h+='<div class="row"><button class="btn '+(x.trained&&!lk?'':'main')+'" id="tr">'+(tr?'Continue practice':'Practice')+'</button><button class="btn '+(x.trained&&!lk?'main':'')+'" id="ck"'+(lk?' disabled':'')+'>'+(ck?'Continue the check':'Check')+'</button>'+(ck&&canRestart(m.id)?againBtn(m.id,'Start the check again'):'')+'</div><p class="note">Check: '+CHECK_N+' questions, one mistake is OK.</p></section>';
   app.innerHTML=h;
   speak(m.story?storySay(m.id,st.sample[1]):tell(m,L.rule));
   document.getElementById('back').onclick=function(){go('home')};
@@ -261,7 +266,7 @@ function solution(t){
 function renderRun(){
   if(st.run.phase==='learn')return tbCard(st.run,st.run.tasks[st.run.i]);
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
-  var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
+  var h='<div class="top"><div class="brand">'+runTitle(r)+'</div>'+againTop(r)+'<button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
   h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+stars(r)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
   /* wide screens: the text or the picture on the left, the answer on the right */
   var split=t.v||(t.choice&&/&nbsp;/.test(t.choice.opts[0]))||(t.num&&COARSE)||/<svg class="(pic|fbar)|class="pict/.test(t.q);h+='<div class="cols'+(split?' two':'')+(lock?' lock':'')+'"><div class="side">';
@@ -327,6 +332,7 @@ document.addEventListener('click',function(e){
   var c=e.target&&e.target.closest?function(s){return e.target.closest(s)}:function(){return null},b;
   if(b=c('[data-say]'))speak(b.getAttribute('data-say'));
   if(b=c('[data-open]'))go('lesson',b.getAttribute('data-open'));
+  if(b=c('[data-again]')){if(b.getAttribute('data-sure'))startRun('check',b.getAttribute('data-again'),true);else{b.setAttribute('data-sure','1');b.textContent='Sure? Tap again'}}
   if(b=c('[data-go-on]')){var a=b.getAttribute('data-go-on').split(':');startRun(a[0],a[1])}
 });
 document.addEventListener('keydown',function(e){

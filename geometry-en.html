@@ -1461,7 +1461,7 @@ var LS='geom_en_events_v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}}
 function lsWrite(a){try{localStorage.setItem(LS,JSON.stringify(a.slice(-300)))}catch(e){}}
 var app=document.getElementById('app');
-var VERSION='v.251226.1'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
+var VERSION='v.291226.2'; /* v.ДДММГГ.N: поднимать при каждой выкладке */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* Прогресс из событий */
@@ -1547,7 +1547,7 @@ function renderLesson(){
   h+='<div class="box"><div class="h">Worked examples</div>';
   L.ex.forEach(function(e){h+='<p class="math"><b>'+e[0]+'</b> — '+e[1]+'</p>'});
   h+='</div><div class="box warn"><div class="h">Common mistake</div><p>'+L.trap+'</p></div>';
-  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">'+(sp?'Continue practice: '+whereText(sp):'Practice: '+TRAIN_N+' questions')+'</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>'+(sc?'Continue the check: '+whereText(sc):'Check: '+CHECK_N+' questions')+'</button></div>';
+  h+='<div class="row"><button class="btn'+(lock?' main':'')+'" id="tr">'+(sp?'Continue practice: '+whereText(sp):'Practice: '+TRAIN_N+' questions')+'</button><button class="btn'+(lock?'':' main')+'" id="ck"'+(lock?' disabled':'')+'>'+(sc?'Continue the check: '+whereText(sc):'Check: '+CHECK_N+' questions')+'</button>'+(sc&&canRestart(m.id)?againBtn(m.id,'Start the check again'):'')+'</div>';
   h+='<p class="note">'+'To pass the check you may make only one mistake, key words included. A parent will see the result.'+'</p></section>';
   app.innerHTML=h;
   document.getElementById('back').onclick=function(){st.view='home';render();window.scrollTo(0,0)};
@@ -1557,7 +1557,7 @@ function renderLesson(){
 
 function renderRun(){
   var r=st.run,t=r.tasks[r.i],total=r.tasks.length;
-  var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div>';
+  var h='<div class="top"><div class="brand">'+runTitle(r)+'</div>'+againTop(r)+'<button class="btn sm" id="quit">Exit</button></div>';
   h+='<section class="sheet">';
   if(r.kind==='train')h+=trainMeta(r);
   else if(total)h+='<div class="row between"><span class="meta">'+(t.retry?'Try again: a similar question for '+qpos(r).name.toLowerCase()+' '+qpos(r).k:qpos(r).name+' '+qpos(r).k+' of '+qpos(r).n)+'</span></div><div class="bar" role="progressbar" aria-valuenow="'+(qpos(r).k-1)+'" aria-valuemax="'+qpos(r).n+'"><i style="width:'+Math.round((qpos(r).k-1)/qpos(r).n*100)+'%"></i></div>';
@@ -1965,9 +1965,14 @@ function savedCard(){
   var l=savedList();if(!l.length)return '';
   return '<section class="sheet goon"><h3>Continue where you stopped</h3>'+l.map(function(r){
     var a=' data-kind="'+r.kind+'" data-of="'+(r.mod||'')+'"';
-    return '<div class="row between"><div><b>'+runTitle(r)+'</b><p class="note">Stopped at '+whereText(r)+'. Answers&nbsp;saved.</p></div><div class="row"><button type="button" class="btn main" data-go-on'+a+'>Continue</button>'+(r.kind==='check'?'':'<button type="button" class="btn sm" data-over'+a+'>Start over</button>')+'</div></div>'}).join('')+'</section>';
+    return '<div class="row between"><div><b>'+runTitle(r)+'</b><p class="note">Stopped at '+whereText(r)+'. Answers&nbsp;saved.</p></div><div class="row"><button type="button" class="btn main" data-go-on'+a+'>Continue</button>'+(r.kind==='check'&&!canRestart(r.mod)?'':'<button type="button" class="btn sm" data-over'+a+'>Start over</button>')+'</div></div>'}).join('')+'</section>';
 }
 /* ---------- The way back to a failed check: practice, half of it, check ---------- */
+/* the topic check can be started from the beginning once half of a practice has been done */
+function canRestart(mod){var p=progress();return !!p.train[mod]&&!checkLocked(mod,p)}
+function againBtn(mod,text){return '<button type="button" class="btn sm" data-over data-ask="Sure? Tap again" data-kind="check" data-of="'+mod+'">'+text+'</button>'}
+/* two mistakes: the check cannot be passed any more, so the new start is at hand */
+function againTop(r){return r.kind==='check'&&!r.tb&&r.results.concat(r.vocab||[]).filter(function(x){return !x.ok}).length>MISS_MAX&&canRestart(r.mod)?againBtn(r.mod,'Start again'):''}
 function solvedOf(mod){var r=savedRun('train',mod);return r?r.done||0:0}
 function bar(n,of,half){return '<div class="bar'+(half?' half':'')+'" role="progressbar" aria-valuenow="'+n+'" aria-valuemin="0" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
 function trainMeta(r){
@@ -1999,7 +2004,7 @@ function endTrain(r){dropRun('train',r.mod);st.run=null;st.mod=r.mod;st.view='le
 document.addEventListener('click',function(e){
   var f=function(s){return e.target.closest&&e.target.closest(s)},b;
   if(b=f('[data-go-on]'))startRun(b.dataset.kind,b.dataset.of||null);
-  else if(b=f('[data-over]')){if(b.dataset.sure)startRun(b.dataset.kind,b.dataset.of||null,true);else{b.dataset.sure='1';b.textContent='Erase answers and start over?'}}
+  else if(b=f('[data-over]')){if(b.dataset.sure)startRun(b.dataset.kind,b.dataset.of||null,true);else{b.dataset.sure='1';b.textContent=b.dataset.ask||'Erase answers and start over?'}}
   else if(b=f('[data-to-check]')){var o=f('.sure'),r=st.run;if(o)o.remove();if(r&&r.kind==='train'&&r.done>=TRAIN_N)dropRun('train',r.mod);startRun('check',b.dataset.toCheck)}
 });
 /* a drawing question is checked by a function, which cannot be saved: the same random numbers build it again */
