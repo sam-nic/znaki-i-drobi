@@ -187,6 +187,7 @@ xa2:function(x){var N=x.n[0],p=x.n[1],lo=Math.floor(N/p)*p,d=p===10?N%10:Math.fl
 HOW.cl2=HOW.xd1=HOW.cl1;HOW.xd2=HOW.cl3;HOW.xa1=HOW.nu3;HOW.td2=HOW.xf1=HOW.td1;HOW.fa2=HOW.fa3;HOW.fs2=HOW.fs3=HOW.fs1;
 /* what the page asks for: rule, Russian rule, steps, picture */
 function howTo(t){
+  if(t.fact)return factHow(t);
   if(t.voc!==undefined||!t.g)return null;
   var g=modOf(t.mod).lv[t.g[0]][t.g[1]],f=HOW[g.name];if(!f)return null;
   var num=function(s){return (s.replace(/(\d),(\d{3})\b/g,'$1$2').match(/\d+/g)||[]).map(Number)};

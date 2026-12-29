@@ -30,7 +30,7 @@ function nextMod(){var p=progress();return MODS.filter(function(m){return p[m.id
 
 /* ---------- Unfinished runs ---------- */
 function runsRead(){return readJ(LS+'_runs',{})}
-function keepRun(){var r=st.run;if(!r||r.ev)return;var m=runsRead();r.ts=Date.now();m[r.kind+':'+(r.mod||'')]=r;writeJ(LS+'_runs',m)}
+function keepRun(){var r=st.run;if(!r||r.ev||r.tb)return;var m=runsRead();r.ts=Date.now();m[r.kind+':'+(r.mod||'')]=r;writeJ(LS+'_runs',m)}
 function dropRun(kind,mod){var m=runsRead();delete m[kind+':'+(mod||'')];writeJ(LS+'_runs',m)}
 function savedRun(kind,mod){var r=runsRead()[kind+':'+(mod||'')];return r&&r.v===PAGE.format&&r.tasks&&r.tasks[r.i]&&(!r.mod||modOf(r.mod))?r:null}
 function lastRunSaved(){var m=runsRead();return Object.keys(m).map(function(k){var a=k.split(':');return savedRun(a[0],a[1])}).filter(Boolean).sort(function(a,b){return b.ts-a.ts})[0]||null}
@@ -162,14 +162,15 @@ function submit(){
   r.fb=fb;r.phase='fb';var ok=fb.res==='ok';fb.step=adapt(r,t,ok);
   if(!t.retry){r.results.push({mod:t.mod,ok:ok});}
   if(ok)r.done++;
-  else{var n=similar(t);if(fb.step<0&&!t.word&&!t.v){var gs=modOf(t.mod).lv[r.lv];n=make(t.mod,r.lv,r.i%gs.length)}n.retry=true;r.tasks.splice(r.i+1,0,n)}
+  if(r.tb)tbAnswer(r,t,ok);
+  else if(!ok){var n=similar(t);if(fb.step<0&&!t.word&&!t.v){var gs=modOf(t.mod).lv[r.lv];n=make(t.mod,r.lv,r.i%gs.length)}n.retry=true;r.tasks.splice(r.i+1,0,n)}
   keepRun();render();
   if(ok)burst();var said=sayAnswer(t),w=!ok&&typeof howTo!=='undefined'?howTo(t):null;if(w)said=mathSpeech(plain(w.rule));if(said)speak(said);
 }
 function next(){
   var r=st.run;if(r.phase!=='fb')return;
-  if(r.i===r.tasks.length-1)return finishRun();
-  r.i++;refit(r,r.i);r.phase='ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
+  if(r.i===r.tasks.length-1)return r.tb?tbFinish(r):finishRun();
+  r.i++;refit(r,r.i);r.phase=r.tasks[r.i].learn?'learn':'ask';r.fb=null;r.input='';r.picked=null;r.picks=[];st.ru=false;keepRun();render();window.scrollTo(0,0);
   /* the same text goes on: show the next question, the text stays right above it */
   var a=r.tasks[r.i-1],b=r.tasks[r.i],q=app.querySelector('.qrow');if(innerWidth<900&&b.v&&a.v&&JSON.stringify(a.v)===JSON.stringify(b.v)&&q&&q.scrollIntoView)q.scrollIntoView({block:narrow()?'start':'center'});
 }
@@ -184,8 +185,8 @@ function finishRun(){
 }
 
 /* ---------- Screens ---------- */
-function runTitle(r){return r.kind==='daily'?'Five for today':modOf(r.mod).title+(r.kind==='check'?': check':': practice')}
-function render(){if(st.view!=='run')hush();({home:renderHome,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
+function runTitle(r){return r.tb?tbTitle(r):r.kind==='daily'?'Five for today':modOf(r.mod).title+(r.kind==='check'?': check':': practice')}
+function render(){if(st.view!=='run')hush();({home:renderHome,tables:typeof renderTables==='undefined'?0:renderTables,tb:typeof renderTable==='undefined'?0:renderTable,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
 function go(view,mod){st.view=view;if(mod)st.mod=mod;render();window.scrollTo(0,0)}
 function bar(n,of){return '<div class="bar" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
 function chip(id,p){var x=p[id];return x.passed?'<span class="chip ok">★ done</span>':x.failed?'<span class="chip need">practise</span>':savedRun('train',id)||savedRun('check',id)?'<span class="chip key">started</span>':''}
@@ -207,6 +208,7 @@ function renderHome(){
   h+=newsBox();
   if(s)h+='<section class="sheet goon"><div class="meta">You stopped here</div><h3>'+runTitle(s)+'</h3><p>Question '+(s.tasks.slice(0,s.i+1).filter(function(t){return !t.retry}).length)+' of '+planned(s)+'</p><div class="row"><button class="btn pen" data-go-on="'+s.kind+':'+(s.mod||'')+'">Continue</button></div></section>';
   h+='<section class="sheet"><div class="row between"><h2>'+(n?'Next: '+n.title:'All topics done!')+'</h2><b>★ '+done+' of '+MODS.length+'</b></div>'+bar(done,MODS.length)+(n?'<div class="row"><button class="btn main" data-open="'+n.id+'">Let\'s go</button></div>':'')+'</section>';
+  if(PAGE.maths)h+=tbHomeCard();
   if(dailyMods().length)h+='<section class="sheet"><h3>Five for today</h3>'+(dailyDone()?'<p>Done! Come back tomorrow.</p>':'<p>Five questions from the topics you know.</p><div class="row"><button class="btn" id="daily">Start</button></div>')+'</section>';
   PAGE.groups.forEach(function(g){
     h+='<section class="sheet"><h2>'+g[1]+'</h2>'+(g[2]?'<p class="note">'+g[2]+'</p>':'')+'<div class="mods">';
@@ -229,6 +231,7 @@ function renderLesson(){
   h+='<div class="box warn"><div class="h">Be careful</div><p>'+L.trap+'</p></div>';
   h+='<details class="box"><summary lang="ru">По-русски</summary><p lang="ru">'+L.ru+'</p></details>';
   if(lk)h+='<div class="box warn"><b>First practise, then check</b><p>Answer '+UNLOCK_N+' of '+TRAIN_N+' practice questions. Done: '+d+' of '+UNLOCK_N+'.</p>'+bar(d,UNLOCK_N)+'<p lang="ru" class="note">Сначала реши половину практики, потом откроется проверка.</p></div>';
+  if(m.id==='m5'||m.id==='m6')h+='<div class="box"><b>Do you know the tables?</b><p lang="ru" class="note">Если таблица ещё не запомнилась, сначала выучи её здесь.</p><div class="row"><button class="btn" data-tables="1">Learn the times tables</button></div></div>';
   h+='<div class="row"><button class="btn '+(x.trained&&!lk?'':'main')+'" id="tr">'+(tr?'Continue practice':'Practice')+'</button><button class="btn '+(x.trained&&!lk?'main':'')+'" id="ck"'+(lk?' disabled':'')+'>'+(ck?'Continue the check':'Check')+'</button></div><p class="note">Check: '+CHECK_N+' questions, one mistake is OK.</p></section>';
   app.innerHTML=h;
   speak(m.story?storySay(m.id,st.sample[1]):tell(m,L.rule));
@@ -256,6 +259,7 @@ function solution(t){
   return '<div class="sol">'+t.steps+'</div>'+(m.ch==='en'&&t.voc===undefined?'<p class="rl"><span>Rule</span> '+m.L.rule+'</p>':'');
 }
 function renderRun(){
+  if(st.run.phase==='learn')return tbCard(st.run,st.run.tasks[st.run.i]);
   var r=st.run,t=r.tasks[r.i],lock=r.phase==='fb',n=r.tasks.slice(0,r.i+1).filter(function(x){return !x.retry}).length,max=planned(r);
   var h='<div class="top"><div class="brand">'+runTitle(r)+'</div><button class="btn sm" id="quit">Exit</button></div><section class="sheet">';
   h+='<span class="meta">'+(t.retry?'Try again':'Question '+n+' of '+max)+stars(r)+'</span>'+bar(n-1+(lock&&r.fb.res==='ok'?1:0),max);
@@ -273,12 +277,12 @@ function renderRun(){
     h+='<div class="ans"><input id="in" class="'+(lock?r.fb.res==='ok'?'ok':'bad':'')+'" type="text" inputmode="'+(t.num?COARSE?'none':'numeric':'text')+'" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="?" value="'+esc(r.input)+'"'+(lock?' disabled':'')+'></div>';
     if(!lock&&t.num&&COARSE)h+='<div class="pad p3">'+['1','2','3','4','5','6','7','8','9','⌫','0'].map(function(k){return '<button data-k="'+k+'"'+(k==='⌫'?' class="fn" aria-label="Delete"':'')+'>'+k+'</button>'}).join('')+'</div>';
   }
-  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+(r.fb.step>0?' Level up! ★':'')+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b>'+solution(t)+'<p class="note nxl">Now try one more like this.</p></div>';
+  if(lock)h+=r.fb.res==='ok'?'<div class="fb ok"><b>'+(r.fb.txt=r.fb.txt||pick(PRAISE))+(r.fb.step>0?' Level up! ★':'')+'</b></div>':'<div class="fb bad"><b>Not quite. The answer: '+answerText(t)+'</b>'+solution(t)+'<p class="note nxl">'+(r.tb==='check'?'':'Now try '+(r.tb?'it again.':'one more like this.'))+'</p></div>';
   else if(r.fb)h+='<div class="fb form"><b>'+(t.tiles?'Use all the '+(t.letters?'letters':'words')+'.':t.num?'Write a number.':'Write your answer.')+'</b></div>';
   if(st.ru){var hw=lock&&r.fb.res!=='ok'&&typeof howTo!=='undefined'?howTo(t):null;h+='<div class="box ru" lang="ru">'+(hw?hw.ru:t.ru)+'</div>'}
   h+='<div class="row between">'+(lock?'<button class="btn main" id="nxt">'+(r.i===r.tasks.length-1?'Finish':'Next')+'</button>':t.choice?'<span></span>':'<button class="btn main" id="go">Check</button>')+'<button type="button" class="btn sm" id="ru" lang="ru" aria-pressed="'+st.ru+'">По-русски</button></div></div></div></section>';
   app.innerHTML=h;
-  document.getElementById('quit').onclick=function(){keepRun();spoken=null;if(r.mod)go('lesson',r.mod);else go('home')};
+  document.getElementById('quit').onclick=function(){keepRun();spoken=null;if(r.tb)go(r.t?'tb':'tables');else if(r.mod)go('lesson',r.mod);else go('home')};
   document.getElementById('ru').onclick=function(){st.ru=!st.ru;render()};
   bindRun(r,t,lock);
   /* every new question is read aloud at once, a new text is read before its first question; the button repeats */
@@ -296,6 +300,7 @@ function bindRun(r,t,lock){
 }
 function reportText(ev){var d=new Date(ev.ts),z=function(n){return (n<10?'0':'')+n};return PAGE.title+'. '+ev.title+'.\nScore: '+ev.score+' of '+ev.max+(ev.kind==='module'?ev.passed?'. Passed.':'. Needs practice.':'.')+(ev.need.length&&ev.kind==='daily'?'\nTo practise: '+ev.need.map(function(i){return modOf(i).title}).join(', ')+'.':'')+'\n'+z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function renderSummary(){
+  if(st.run.tb)return tbSummary(st.run);
   var r=st.run,ev=r.ev,fail=ev.kind==='module'&&!ev.passed,n=nextMod();
   var h='<div class="top"><div class="brand">'+ev.title+'</div></div><section class="sheet"><div class="meta">Result</div><div class="score"><span class="big">'+ev.score+'<span class="of"> / '+ev.max+'</span></span></div>';
   if(ev.kind==='module')h+=ev.passed?'<p><b>Topic done! ★</b></p>':'<div class="box warn"><b>'+(ev.max-ev.score)+' mistakes. One is OK.</b><ol class="way"><li>Do the practice: '+UNLOCK_N+' of '+TRAIN_N+' questions.</li><li>Then take the check again.</li></ol><p lang="ru" class="note">Реши хотя бы '+UNLOCK_N+' из '+TRAIN_N+' заданий практики, и проверка откроется снова.</p></div>';
