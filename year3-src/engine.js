@@ -211,9 +211,9 @@ function renderHome(){
   var p=progress(),n=nextMod(),s=lastRunSaved(),done=MODS.filter(function(m){return p[m.id].passed}).length;
   var h='<div class="top"><div class="brand">'+PAGE.title+' <span class="ver">'+VERSION+'</span></div><a class="btn sm lnk" href="'+PAGE.other[0]+'">'+PAGE.other[1]+'</a></div>';
   h+=newsBox();
+  if(PAGE.maths)h+=tbHomeCard();
   if(s)h+='<section class="sheet goon"><div class="meta">You stopped here</div><h3>'+runTitle(s)+'</h3><p>Question '+(s.tasks.slice(0,s.i+1).filter(function(t){return !t.retry}).length)+' of '+planned(s)+'</p><div class="row"><button class="btn pen" data-go-on="'+s.kind+':'+(s.mod||'')+'">Continue</button>'+(s.kind==='check'&&canRestart(s.mod)?againBtn(s.mod,'Start the check again'):'')+'</div></section>';
   h+='<section class="sheet"><div class="row between"><h2>'+(n?'Next: '+n.title:'All topics done!')+'</h2><b>★ '+done+' of '+MODS.length+'</b></div>'+bar(done,MODS.length)+(n?'<div class="row"><button class="btn main" data-open="'+n.id+'">Let\'s go</button></div>':'')+'</section>';
-  if(PAGE.maths)h+=tbHomeCard();
   if(dailyMods().length)h+='<section class="sheet"><h3>Five for today</h3>'+(dailyDone()?'<p>Done! Come back tomorrow.</p>':'<p>Five questions from the topics you know.</p><div class="row"><button class="btn" id="daily">Start</button></div>')+'</section>';
   PAGE.groups.forEach(function(g){
     h+='<section class="sheet"><h2>'+g[1]+'</h2>'+(g[2]?'<p class="note">'+g[2]+'</p>':'')+'<div class="mods">';
@@ -227,7 +227,7 @@ function renderHome(){
 }
 function renderLesson(){
   var m=modOf(st.mod),L=m.L,x=progress()[m.id],lk=locked(m.id),tr=savedRun('train',m.id),ck=savedRun('check',m.id),d=halfDone(m.id);
-  var h='<div class="top"><div class="brand">'+m.title+'</div><button class="btn sm" id="back">All topics</button></div><section class="sheet">';
+  var h='<div class="top"><div class="brand">'+m.title+'</div><div class="row">'+(PAGE.maths?'<button class="btn sm" data-tables="1">× Tables</button>':'')+'<button class="btn sm" id="back">All topics</button></div></div><section class="sheet">';
   h+='<div class="box rule"><div class="row between"><div class="h">Rule</div>'+speaker(tell(m,L.rule),'Listen to the rule')+'</div><p class="big">'+L.rule+'</p></div>';
   if(m.story)h+=storyBox(m.id,st.sample&&st.sample[0]===m.id?st.sample[1]:(st.sample=[m.id,STORIES[m.id].v()])[1]);
   if(L.ex)h+='<div class="box"><div class="h">Examples</div>'+L.ex.map(function(e){return '<div class="exr">'+(m.ch==='en'?speaker(e[0]):'')+'<span><b>'+e[0]+'</b> <span class="soft">'+e[1]+'</span></span></div>'}).join('')+'</div>';

@@ -85,12 +85,18 @@ function learnSet(t){
 }
 function checkSet(t){var k=shuffle(T_KS).slice(0,10);return k.map(function(x,i){return factTask(x,t,i===4||i===7?'/':i===2||i===8?'?':'',i%2===1)})}
 function reviewSet(){return shuffle(dueFacts()).map(function(p){var t=T_ORDER.indexOf(p[1])>=0?p[1]:p[0],k=t===p[1]?p[0]:p[1];return factTask(k,t,'',Math.random()<.5)})}
+/* practice at any time: the whole table (t) or a mix of the tables already started, the weakest facts first */
+function practiseSet(t){
+  var ts=t?[t]:T_ORDER.filter(function(x){return TM.done[x]||tbKnown(x)>=4}),l=[],seen={};if(!ts.length)ts=[2,10,5];
+  ts.forEach(function(x){T_KS.forEach(function(k){if(!seen[fid(k,x)]){seen[fid(k,x)]=1;l.push([k,x,fbox(k,x)+Math.random()*3])}})});
+  return shuffle(l.sort(function(a,b){return a[2]-b[2]}).slice(0,10)).map(function(p,i){return factTask(p[0],p[1],i%5===3?'?':i%5===4?'/':'',i%2===1)});
+}
 function tbRun(kind,t){
-  var l=kind==='review'?reviewSet():kind==='check'?checkSet(t):learnSet(t);if(!l.length)return;
+  var l=kind==='practise'?practiseSet(t):kind==='review'?reviewSet():kind==='check'?checkSet(t):learnSet(t);if(!l.length)return;
   st.run={v:PAGE.format,kind:'tb'+kind,tb:kind,t:t,mod:'m5',tasks:l,i:0,done:0,phase:l[0].learn?'learn':'ask',fb:null,input:'',picked:null,picks:[],results:[],missed:{}};
   st.view='run';st.ru=false;spoken=null;render();window.scrollTo(0,0);
 }
-function tbTitle(r){return r.tb==='review'?'Times tables: review':'× '+r.t+(r.tb==='check'?': check':': remember')}
+function tbTitle(r){return r.tb==='review'?'Times tables: review':r.tb==='practise'?(r.t?'× '+r.t:'Times tables')+': practice':'× '+r.t+(r.tb==='check'?': check':': remember')}
 /* called for every answer; after a mistake the fact comes back at once and then after two more questions */
 function tbAnswer(r,t,ok){
   var f=t.fact,id=fid(f.k,f.t),x=TM.f[id];
@@ -119,12 +125,12 @@ function tbCard(r,t){
 function openTable(t,step){st.tb={t:t,step:step||0,k:3,turn:false,hide:false,open:0};go('tb')}
 function tbHomeCard(){
   var n=tbNext(),d=dueFacts().length;
-  return '<section class="sheet tcard"><div class="row between"><h2>Learn the times tables</h2><b>★ '+tbDone()+' of '+T_ORDER.length+'</b></div><p class="note" lang="ru">Обучение таблице умножения: увидеть, понять приём, запомнить, проверить.</p><div class="row"><button class="btn '+(tbDone()?'':'main')+'" data-tables="1">'+(n?tbDone()||Object.keys(TM.f).length?'Go on: × '+n:'Start':'Open the tables')+'</button>'+(d?'<button class="btn main" data-treview="1">Review today: '+d+'</button>':'')+'</div></section>';
+  return '<section class="sheet tcard"><div class="row between"><h2>× Times tables</h2><b>★ '+tbDone()+' of '+T_ORDER.length+'</b></div><p class="note" lang="ru">Таблица умножения: учить по шагам или просто потренироваться.</p><div class="row"><button class="btn '+(tbDone()?'':'main')+'" data-tables="1">'+(n?tbDone()||Object.keys(TM.f).length?'Go on: × '+n:'Start':'Open the tables')+'</button><button class="btn" data-tpractise="0">Practise</button>'+(d?'<button class="btn main" data-treview="1">Review today: '+d+'</button>':'')+'</div></section>';
 }
 function renderTables(){
   var n=tbNext(),d=dueFacts().length,i,j,q=st.sq,h='<div class="top"><div class="brand">Times tables</div><button class="btn sm" id="back">All topics</button></div>';
   if(d)h+='<section class="sheet"><h3>Review today</h3><p>'+d+(d===1?' fact is':' facts are')+' waiting. Short and easy.</p><p class="note" lang="ru">Повторение через 1, 2, 4 и 7 дней: так таблица остаётся в памяти.</p><div class="row"><button class="btn main" data-treview="1">Review</button></div></section>';
-  h+='<section class="sheet"><h2>Choose a table</h2><p class="note" lang="ru">Иди по порядку: сначала лёгкие, из них собираются остальные.</p><div class="tpath">'+T_ORDER.map(function(t){var k=tbKnown(t);return '<button type="button" class="tt'+(TM.done[t]?' done':'')+(t===n?' now':'')+'" data-table="'+t+'" aria-label="Table of '+t+'"><b>× '+t+'</b><span>'+(TM.done[t]?'★ done':k?k+' of '+T_KS.length:t===n?'start here':'&nbsp;')+'</span></button>'}).join('')+'</div></section>';
+  h+='<section class="sheet"><div class="row between"><h2>Choose a table</h2><button type="button" class="btn" data-tpractise="0">Practise: mixed</button></div><p class="note" lang="ru">Иди по порядку: сначала лёгкие, из них собираются остальные.</p><div class="tpath">'+T_ORDER.map(function(t){var k=tbKnown(t);return '<button type="button" class="tt'+(TM.done[t]?' done':'')+(t===n?' now':'')+'" data-table="'+t+'" aria-label="Table of '+t+'"><b>× '+t+'</b><span>'+(TM.done[t]?'★ done':k?k+' of '+T_KS.length:t===n?'start here':'&nbsp;')+'</span></button>'}).join('')+'</div></section>';
   h+='<section class="sheet"><h2 lang="ru">Как учить</h2><ol class="tway" lang="ru"><li><b>See it.</b> Смотри на ряды точек: 3 × 4 — это 3 ряда по 4. Проверь сложением: <span class="nw">4 + 4 + 4 = 12</span>.</li><li><b>The trick.</b> У каждой таблицы свой приём: например, × 4 — удвой два раза.</li><li><b>The table.</b> Посмотри всю таблицу, закрой ответы и вспоминай.</li><li><b>Remember.</b> Три новых примера за раз, вперемешку со знакомыми. <span class="nw">Без таймера.</span></li><li><b>Check.</b> Десять вопросов, одна ошибка — не страшно.</li></ol><p class="note" lang="ru">Лучше 10 минут каждый день, чем час раз в неделю.</p></section>';
   h+='<section class="sheet"><h2>My square</h2><p class="note" lang="ru">Цветные клетки ты уже помнишь. Нажми на любую.</p><div class="tsq" role="group" aria-label="Multiplication square"><span class="hd">×</span>';
   for(j=1;j<=12;j++)h+='<span class="hd'+(q&&q[1]===j?' on':'')+'">'+j+'</span>';
@@ -156,9 +162,9 @@ function renderTable(){
     h+='</div><div class="row"><button type="button" class="btn sm" id="hide" aria-pressed="'+s.hide+'">'+(s.hide?'Show the answers':'Hide the answers')+'</button></div>'+(s.open?tbFactBox(s.open,t):'')+'<p class="note" lang="ru">Ответы растут на '+t+'. Светлые примеры ты уже встречал в других таблицах. Закрой ответы, вспомни и нажми, чтобы проверить себя.</p>';
   }else if(s.step===3){
     var kn=tbKnown(t),left=T_KS.filter(function(x){return !fbox(x,t)}).slice(0,3);
-    h+='<h3>'+(left.length?'New now: '+left.map(function(x){return '<span class="nw">'+x+' × '+t+'</span>'}).join(', '):'You have met all the facts. Practise the hardest ones')+'</h3><p>You remember '+kn+' of '+T_KS.length+'.</p>'+bar(kn,T_KS.length)+'<p class="note" lang="ru">'+(left.length?'Сначала увидишь пример с приёмом, потом он вернётся несколько раз среди знакомых. Времени сколько угодно. Устал — продолжишь завтра.':'Все примеры уже были. Повтори самые трудные и иди на проверку.')+'</p><div class="row"><button class="btn main" id="tgo">Start</button></div>';
+    h+='<h3>'+(left.length?'New now: '+left.map(function(x){return '<span class="nw">'+x+' × '+t+'</span>'}).join(', '):'You have met all the facts. Practise the hardest ones')+'</h3><p>You remember '+kn+' of '+T_KS.length+'.</p>'+bar(kn,T_KS.length)+'<p class="note" lang="ru">'+(left.length?'Сначала увидишь пример с приёмом, потом он вернётся несколько раз среди знакомых. Времени сколько угодно. Устал — продолжишь завтра.':'Все примеры уже были. Повтори самые трудные и иди на проверку.')+'</p><div class="row"><button class="btn main" id="tgo">Start</button><button class="btn" data-tpractise="'+t+'">Practise the whole table</button></div>';
   }else{
-    h+='<h3>'+(TM.done[t]?'★ Table of '+t+' is done':'Ten questions about the table of '+t)+'</h3><p>One mistake is OK. Take your time.</p><p class="note" lang="ru">Если уже знаешь таблицу, начни сразу с проверки. Примеры с ошибкой вернутся в шаг Remember.</p><div class="row"><button class="btn main" id="tgo">'+(TM.done[t]?'Check again':'Check')+'</button></div>';
+    h+='<h3>'+(TM.done[t]?'★ Table of '+t+' is done':'Ten questions about the table of '+t)+'</h3><p>One mistake is OK. Take your time.</p><p class="note" lang="ru">Если уже знаешь таблицу, начни сразу с проверки. Примеры с ошибкой вернутся в шаг Remember.</p><div class="row"><button class="btn main" id="tgo">'+(TM.done[t]?'Check again':'Check')+'</button><button class="btn" data-tpractise="'+t+'">Practise the whole table</button></div>';
   }
   if(s.step<3)h+='<div class="row end"><button class="btn main" data-tstep="'+(s.step+1)+'">Next: '+T_STEPS[s.step+1]+'</button></div>';
   app.innerHTML=h+'</section>';
@@ -173,9 +179,10 @@ function tbSummary(r){
   var ev=r.ev,t=r.t,ms=Object.keys(r.missed),n=tbNext(),left=t?T_KS.filter(function(k){return !fbox(k,t)}).length:0,h='<div class="top"><div class="brand">'+ev.title+'</div></div><section class="sheet"><div class="meta">Result</div><div class="score"><span class="big">'+ev.score+'<span class="of"> / '+ev.max+'</span></span></div>';
   if(r.tb==='check')h+=ev.passed?'<p><b>Table of '+t+' done! ★</b></p>':'<p>Almost. Practise these facts and come back.</p>';
   else if(r.tb==='learn')h+='<p>You remember '+tbKnown(t)+' of '+T_KS.length+' facts of this table.</p>'+bar(tbKnown(t),T_KS.length)+'<p class="note" lang="ru">'+(left?'Хорошее место для перерыва. Следующие примеры можно взять сейчас или завтра.':'Вся таблица пройдена. Теперь проверка.')+'</p>';
+  else if(r.tb==='practise')h+='<p>Practice done. You can practise again at any time.</p>';
   else h+='<p>Review done. See you tomorrow!</p>';
   if(ms.length)h+='<div class="box"><b>Look again</b><ul class="tmiss">'+ms.map(function(id){var p=id.split('x').map(Number);return '<li class="nw">'+p[0]+' × '+p[1]+' = '+p[0]*p[1]+'</li>'}).join('')+'</ul></div>';
-  h+='<div class="row">'+(r.tb==='review'?'':r.tb==='check'?ev.passed?n?'<button class="btn main" data-table="'+n+'">Next: × '+n+'</button>':'':'<button class="btn main" id="tmore">Remember</button>':left?'<button class="btn main" id="tmore">More facts</button>':'<button class="btn main" id="tchk">Check</button>')+'<button class="btn" data-tables="1">All tables</button></div>';
+  h+='<div class="row">'+(r.tb==='review'?'':r.tb==='practise'?'<button class="btn main" data-tpractise="'+(t||0)+'">Practise again</button>':r.tb==='check'?ev.passed?n?'<button class="btn main" data-table="'+n+'">Next: × '+n+'</button>':'':'<button class="btn main" id="tmore">Remember</button>':left?'<button class="btn main" id="tmore">More facts</button>':'<button class="btn main" id="tchk">Check</button>')+'<button class="btn" data-tables="1">All tables</button></div>';
   h+='<div class="box"><div class="h" lang="ru">Результат для папы</div><div class="row"><a class="btn sm lnk" target="_blank" rel="noopener noreferrer" lang="ru" href="https://t.me/share/url?url='+encodeURIComponent(location.href.split('#')[0])+'&text='+encodeURIComponent(reportText(ev))+'">Отправить в Telegram</a></div></div></section>';
   app.innerHTML=h;
   var a=document.getElementById('tmore'),b=document.getElementById('tchk');if(a)a.onclick=function(){tbRun('learn',t)};if(b)b.onclick=function(){tbRun('check',t)};
@@ -184,9 +191,12 @@ document.addEventListener('click',function(e){
   var c=function(s){return e.target&&e.target.closest?e.target.closest(s):null},b,y=window.scrollY;
   if(c('[data-tables]'))go('tables');
   else if(c('[data-treview]'))tbRun('review');
+  else if(b=c('[data-tpractise]'))tbRun('practise',+b.getAttribute('data-tpractise'));
   else if(b=c('[data-table]'))openTable(+b.getAttribute('data-table'));
   else if(b=c('[data-tstep]')){st.tb.step=+b.getAttribute('data-tstep');st.tb.turn=false;st.tb.open=0;go('tb')}
   else if(b=c('[data-tk]')){st.tb.k=Math.max(1,Math.min(12,st.tb.k+ +b.getAttribute('data-tk')));render();window.scrollTo(0,y)}
   else if(b=c('[data-tf]')){st.tb.open=+b.getAttribute('data-tf');render();window.scrollTo(0,y)}
   else if(b=c('[data-sq]')){st.sq=b.getAttribute('data-sq').split('x').map(Number);render();window.scrollTo(0,y);speak(sayFact(st.sq[0],st.sq[1]))}
 });
+/* maths-y3.html#tables opens the tables at once */
+if(location.hash==='#tables')st.view='tables';

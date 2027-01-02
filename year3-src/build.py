@@ -3,11 +3,11 @@ Styles come from app-en.html, characters from show-src, content from this folder
 import re,os,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 R=lambda p:open(p,encoding='utf-8').read()
-VERSION='v.291226.2'
+VERSION='v.020127.1'
 # shown at the start of this version, in Russian, for the parents
 RECORDED=['english-y3','maths-y3'] # pages whose phrases are all in year3-audio
 NEWS={'english-y3':['Проверку темы можно начать заново кнопкой «Start the check again», если решена половина практики.','Новый голос: все фразы записаны, английский голос Fable.','После ошибки в грамматике видно правило темы.','Сложность подстраивается под ответы: два верных подряд — вопросы сложнее, две ошибки подряд — легче.'],
- 'maths-y3':['Проверку темы можно начать заново кнопкой «Start the check again», если решена половина практики.','Новый раздел «Learn the times tables»: учим таблицу умножения по шагам, от рядов точек до проверки.','После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.']}
+ 'maths-y3':['Таблица умножения теперь первая на главной: «× Times tables». Кнопка «Practise» открывает практику в любой момент.','Проверку темы можно начать заново кнопкой «Start the check again», если решена половина практики.','После ошибки видно правило и решение по шагам на этом же примере. Правило звучит вслух.']}
 open('../year3-version.txt','w').write(VERSION+'\n')
 base=R('../app-en.html');css='\n'.join(re.findall(r'<style>(.*?)</style>',base,flags=re.S))
 fonts='\n'.join(re.findall(r'<link rel="stylesheet"[^>]*>',base))
@@ -15,7 +15,7 @@ show=''.join(R(f'../show-src/{f}.js') for f in ['1cast','2world','3acts','4lose'
 for a,b in [("'maths_sound'","'y3_sound'"),("'maths_skin'","'y3_skin'"),("'maths_tricks'","'y3_tricks'")]:
     assert a in show;show=show.replace(a,b)
 a="app.children[app.querySelector('.goon')?2:1]";assert a in show # news first, then the saved practice, then the characters
-show=show.replace(a,"app.children[1+app.querySelectorAll('.goon,.news').length]")
+show=show.replace(a,"app.children[1+app.querySelectorAll('.goon,.news,.tcard').length]")
 def swap(s,l):
     for a,b in l: assert a in s,a;s=s.replace(a,b)
     return s
