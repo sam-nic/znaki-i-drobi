@@ -191,7 +191,7 @@ function finishRun(){
 
 /* ---------- Screens ---------- */
 function runTitle(r){return r.tb?tbTitle(r):r.kind==='daily'?'Five for today':modOf(r.mod).title+(r.kind==='check'?': check':': practice')}
-function render(){if(st.view!=='run')hush();({home:renderHome,tables:typeof renderTables==='undefined'?0:renderTables,tb:typeof renderTable==='undefined'?0:renderTable,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
+function render(){if(st.view!=='run')hush();({home:renderHome,tables:typeof renderTables==='undefined'?0:renderTables,tb:typeof renderTable==='undefined'?0:renderTable,speed:typeof renderSpeed==='undefined'?0:renderSpeed,fast:typeof renderFast==='undefined'?0:renderFast,lesson:renderLesson,run:renderRun,summary:renderSummary})[st.view]()}
 function go(view,mod){st.view=view;if(mod)st.mod=mod;render();window.scrollTo(0,0)}
 function bar(n,of){return '<div class="bar" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="'+of+'"><i style="width:'+Math.round(n/of*100)+'%"></i></div>'}
 function chip(id,p){var x=p[id];return x.passed?'<span class="chip ok">★ done</span>':x.failed?'<span class="chip need">practise</span>':savedRun('train',id)||savedRun('check',id)?'<span class="chip key">started</span>':''}
