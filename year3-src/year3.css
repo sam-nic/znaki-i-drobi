@@ -71,3 +71,4 @@ svg.dots{display:block;width:min(100%,calc(var(--w)*1.25px),calc(min(38vh,330px)
 .tsq.spm{grid-template-columns:repeat(12,1fr)}.spkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px}.spkey span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.spkey i{width:20px;height:20px;border-radius:5px;border:2px solid var(--line)}
 @media (min-width:700px){.fgame{grid-template-columns:1.25fr 1fr;align-items:center}.fq{min-height:150px;font-size:54px}}
 @media (prefers-reduced-motion:reduce){#me{transition:none}.fq.shake{animation:none}}
+.splv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
